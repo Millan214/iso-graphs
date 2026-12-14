@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}}</title>
+<meta name="claude:search" content="{{description}}">
+<meta name="generator" content="isoflow {{version}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+{{style}}
+</style>
+</head>
+<body>
+<div id="stage" tabindex="0" aria-label="{{t.stageLabel}}"></div>
+<div id="labels"></div>
+<header>
+  <div>
+    <h1>{{heading}}</h1>
+    <p>{{subtitle}}</p>
+  </div>
+  <nav>
+    <button id="bIso" type="button" aria-pressed="true">{{t.iso}}</button>
+    <button id="bTop" type="button" aria-pressed="false">{{t.top}}</button>
+    <button id="bReset" type="button">{{t.reset}}</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="bUndo" type="button" disabled>{{t.undo}}</button>
+    <button id="bOrig" type="button">{{t.original}}</button>
+    <button id="bLay" type="button" aria-expanded="false" aria-controls="lay">{{t.layouts}}</button>
+  </nav>
+</header>
+<section id="lay" hidden aria-label="{{t.layoutsTitle}}">
+  <div class="lh"><span>{{t.layoutsTitle}}</span><button id="layX" type="button" aria-label="{{t.close}}">×</button></div>
+  <form id="layForm"><label class="sr" for="layName">{{t.layoutName}}</label><input id="layName" maxlength="60" placeholder="{{t.layoutName}}" autocomplete="off"><button id="laySave" type="submit">{{t.save}}</button></form>
+  <p id="layWhere" class="note">{{t.whereLocal}}</p>
+  <ul id="layList"></ul>
+  <div class="lrow"><button id="layDl" type="button" hidden>{{t.download}}</button><button id="layCopy" type="button">{{t.copy}}</button><label class="btn" for="layFile">{{t.import}}<input id="layFile" class="sr" type="file" accept=".json,application/json"></label></div>
+  <p id="layMsg" class="note" role="status"></p>
+</section>
+<div id="edit" hidden><span id="editTxt"></span><button id="bAuto" type="button">{{t.autoRoute}}</button></div>
+<footer>
+  <span>{{t.footer}}</span>
+  <span id="stats"></span>
+</footer>
+<div id="err" hidden>{{t.error}}</div>
+
+{{three}}
+<script>
+{{script}}
+</script>
+</body>
+</html>

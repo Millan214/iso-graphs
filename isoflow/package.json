@@ -1,0 +1,23 @@
+{
+  "name": "isoflow",
+  "version": "1.0.0",
+  "description": "Diagramas de flujo de datos isométricos y editables como HTML autónomo con Three.js",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "isoflow": "bin/isoflow.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node test/run.mjs"
+  },
+  "license": "MIT",
+  "author": "Millan Martinez (https://github.com/Millan214)",
+  "homepage": "https://millan214.github.io/iso-graphs/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Millan214/iso-graphs.git"
+  }
+}

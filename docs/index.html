@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flujo de datos isométrico</title>
+<meta name="claude:search" content="Editor interactivo en 3D isométrico de un flujo de datos medallion: fuentes API y Excel, ingesta, bases de datos bronze, silver y gold, procesos de promoción y una zona de cuarentena. Se pueden arrastrar los nodos, anclar los extremos de las flechas y desviar las líneas; las rutas se recalculan con giros de 90 grados y puentes en los cruces, y unos destellos animados marcan el sentido del flujo. Los diseños se guardan con nombre o se exportan como JSON.">
+<meta name="generator" content="isoflow 1.0.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#121212;--ink:#ececec;--dim:#8d8d93}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab}
+#stage canvas{display:block}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#labels.tiny{display:none}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;font-weight:700;font-size:var(--fs,13px);text-shadow:0 1px 2px #000,0 0 6px #121212,0 0 10px #121212;transition:opacity .15s}
+.lb.off{opacity:.22}
+header{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-start;justify-content:space-between;padding:14px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));pointer-events:none}
+h1{font-size:clamp(22px,3vw,32px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:4px 0 0;color:var(--dim);font-size:14px}
+nav{display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto}
+nav .sep{width:1px;background:#3a3a40;margin:6px 2px}
+button,.btn{font:700 15px Nunito,system-ui,sans-serif;color:var(--ink);background:#1d1d20;border:1.5px solid #3a3a40;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:hover,.btn:hover{border-color:#7a7a82}
+.btn:focus-within{outline:2px solid #ff7f7f;outline-offset:2px}
+#lay{position:fixed;right:max(16px,env(safe-area-inset-right));top:120px;width:min(400px,calc(100% - 32px));max-height:calc(100% - 200px);overflow:auto;background:#1a1a1d;border:1.5px solid #3a3a40;border-radius:14px;padding:12px 14px 14px;box-shadow:0 12px 40px #000a}
+#lay[hidden]{display:none}
+.lh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:17px;font-weight:800}
+.lh button{font-size:22px;padding:0 12px}
+#layForm{display:flex;gap:8px}
+#layName{flex:1;font:600 16px Nunito,system-ui,sans-serif;color:var(--ink);background:#121212;border:1.5px solid #3a3a40;border-radius:10px;padding:0 12px;min-height:44px}
+#layName:focus-visible{outline:2px solid #ff7f7f;outline-offset:1px}
+.note{color:var(--dim);font-size:13px;margin:8px 0}
+#layList{list-style:none;margin:4px 0 10px;padding:0}
+#layList li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #2a2a2f}
+#layList .nm{flex:1;min-width:0}
+#layList .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#layList .nm span{color:var(--dim);font-size:13px}
+#layList button{padding:0 11px}
+#layList .empty{color:var(--dim);font-size:14px}
+.lrow{display:flex;flex-wrap:wrap;gap:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+button:disabled{opacity:.4;cursor:default;border-color:#3a3a40}
+button[aria-pressed=true]{background:#e8e8e8;color:#121212;border-color:#e8e8e8}
+button:focus-visible{outline:2px solid #ff7f7f;outline-offset:2px}
+footer{position:fixed;left:0;right:0;bottom:0;padding:10px 16px 14px;color:var(--dim);font-size:13px;pointer-events:none;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px}
+#edit{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 32px);padding:8px 8px 8px 16px;background:#1d1d20;border:1.5px solid #3a3a40;border-radius:12px;font-weight:700;font-size:15px}
+#edit[hidden]{display:none}
+#err{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--dim)}
+#err[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.lb{transition:none}}
+
+:root{--bg:#121212}
+</style>
+</head>
+<body>
+<div id="stage" tabindex="0" aria-label="Diagrama de flujo de datos isométrico editable. Arrastra el fondo para desplazar, la rueda para zoom, y los nodos o flechas para editarlos."></div>
+<div id="labels"></div>
+<header>
+  <div>
+    <h1>Flujo de datos medallion</h1>
+    <p>Fuentes → ingesta → bronze → silver → gold, con cuarentena</p>
+  </div>
+  <nav>
+    <button id="bIso" type="button" aria-pressed="true">Isométrica</button>
+    <button id="bTop" type="button" aria-pressed="false">Superior</button>
+    <button id="bReset" type="button">Restablecer</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="bUndo" type="button" disabled>Deshacer</button>
+    <button id="bOrig" type="button">Diseño original</button>
+    <button id="bLay" type="button" aria-expanded="false" aria-controls="lay">Diseños</button>
+  </nav>
+</header>
+<section id="lay" hidden aria-label="Diseños guardados">
+  <div class="lh"><span>Diseños guardados</span><button id="layX" type="button" aria-label="Cerrar">×</button></div>
+  <form id="layForm"><label class="sr" for="layName">Nombre del diseño</label><input id="layName" maxlength="60" placeholder="Nombre del diseño" autocomplete="off"><button id="laySave" type="submit">Guardar</button></form>
+  <p id="layWhere" class="note">Se guardan en este navegador.</p>
+  <ul id="layList"></ul>
+  <div class="lrow"><button id="layDl" type="button" hidden>Descargar .json</button><button id="layCopy" type="button">Copiar JSON</button><label class="btn" for="layFile">Importar .json<input id="layFile" class="sr" type="file" accept=".json,application/json"></label></div>
+  <p id="layMsg" class="note" role="status"></p>
+</section>
+<div id="edit" hidden><span id="editTxt"></span><button id="bAuto" type="button">Ruta automática</button></div>
+<footer>
+  <span>Arrastra un nodo para moverlo (o selecciónalo y usa las flechas del teclado), el extremo de una flecha para anclarlo y su línea para desviarla · doble clic suelta un punto · Ctrl+Z deshace</span>
+  <span id="stats"></span>
+</footer>
+<div id="err" hidden>No se pudo iniciar la escena 3D (WebGL o Three.js no disponible).</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+const SPEC = {"meta":{"id":"medallion","lang":"es","title":"Flujo de datos isométrico","heading":"Flujo de datos medallion","subtitle":"Fuentes → ingesta → bronze → silver → gold, con cuarentena","description":"Editor interactivo en 3D isométrico de un flujo de datos medallion: fuentes API y Excel, ingesta, bases de datos bronze, silver y gold, procesos de promoción y una zona de cuarentena. Se pueden arrastrar los nodos, anclar los extremos de las flechas y desviar las líneas; las rutas se recalculan con giros de 90 grados y puentes en los cruces, y unos destellos animados marcan el sentido del flujo. Los diseños se guardan con nombre o se exportan como JSON.","storageKey":"flujo-iso"},"palette":{"neutral":"#e6e6e6","bronze":"#d0700f","silver":"#b59f95","gold":"#e58be8","quarantine":"#ff7f7f"},"bg":"#121212","nodes":[{"id":"gp","kind":"source","label":"GET prices","name":"","tier":"neutral","hx":1,"hz":1,"x":10,"z":23,"icon":"API"},{"id":"gq","kind":"source","label":"GET products","name":"","tier":"neutral","hx":1,"hz":1,"x":15,"z":23,"icon":"API"},{"id":"xl","kind":"source","label":"stores.xlsx","name":"","tier":"neutral","hx":1,"hz":1,"x":26,"z":12,"icon":"XLSX"},{"id":"api","kind":"process","label":"get api data","name":"","tier":"neutral","hx":2,"hz":1,"x":12,"z":14},{"id":"xls","kind":"process","label":"get excel data","name":"","tier":"neutral","hx":1,"hz":1,"x":19,"z":12},{"id":"bpr","kind":"database","label":"bronze_products","name":"","tier":"bronze","hx":1,"hz":1,"x":-3,"z":17},{"id":"bpc","kind":"database","label":"bronze_prices","name":"","tier":"bronze","hx":1,"hz":1,"x":-3,"z":11},{"id":"bst","kind":"database","label":"bronze_stores","name":"","tier":"bronze","hx":1,"hz":1,"x":2,"z":14},{"id":"ps","kind":"process","label":"promote to silver","name":"","tier":"neutral","hx":1,"hz":1,"x":0,"z":0},{"id":"spr","kind":"database","label":"silver_products","name":"","tier":"silver","hx":1,"hz":1,"x":-17,"z":3},{"id":"spc","kind":"database","label":"silver_prices","name":"","tier":"silver","hx":1,"hz":1,"x":-17,"z":-3},{"id":"sst","kind":"database","label":"silver_stores","name":"","tier":"silver","hx":1,"hz":1,"x":-12,"z":0},{"id":"pg","kind":"process","label":"promote to gold","name":"","tier":"neutral","hx":1,"hz":1,"x":-14,"z":-14},{"id":"gav","kind":"database","label":"gold_product_prices_avg","name":"","tier":"gold","hx":1,"hz":1,"x":-30,"z":-11},{"id":"gst","kind":"database","label":"gold_stores","name":"","tier":"gold","hx":1,"hz":1,"x":-27,"z":-17},{"id":"q","kind":"database","label":"","name":"quarantine","tier":"quarantine","hx":2,"hz":2,"x":17,"z":-6}],"edges":[{"a":"gp","b":"api","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"gq","b":"api","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"xl","b":"xls","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"api","b":"bpr","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"api","b":"bpc","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"xls","b":"bst","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"api","b":"q","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"xls","b":"q","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"bpr","b":"ps","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"bpc","b":"ps","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"bst","b":"ps","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ps","b":"spr","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ps","b":"spc","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ps","b":"sst","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ps","b":"q","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"spr","b":"pg","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"spc","b":"pg","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"sst","b":"pg","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"pg","b":"gav","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"pg","b":"gst","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"pg","b":"q","tier":null,"sp":null,"tp":null,"wps":[]}],"zones":[{"label":"bronze","tier":"bronze","members":["bpr","bpc","bst"],"pad":2},{"label":"silver","tier":"silver","members":["spr","spc","sst"],"pad":2},{"label":"gold","tier":"gold","members":["gav","gst"],"pad":2},{"label":"quarantine","tier":"quarantine","members":["q"],"pad":3.5},{"label":"","tier":"neutral","members":["api","xls"],"pad":2},{"label":"","tier":"neutral","members":["ps"],"pad":2.5},{"label":"","tier":"neutral","members":["pg"],"pad":2.5}]};
+const TXT = {"stageLabel":"Diagrama de flujo de datos isométrico editable. Arrastra el fondo para desplazar, la rueda para zoom, y los nodos o flechas para editarlos.","iso":"Isométrica","top":"Superior","reset":"Restablecer","undo":"Deshacer","original":"Diseño original","layouts":"Diseños","layoutsTitle":"Diseños guardados","close":"Cerrar","layoutName":"Nombre del diseño","save":"Guardar","whereLocal":"Se guardan en este navegador.","whereAccount":"Se guardan en tu cuenta; solo tú los ves.","whereFallback":"Tu cuenta no está disponible ahora: se guardan en este navegador.","download":"Descargar .json","copy":"Copiar JSON","import":"Importar .json","autoRoute":"Ruta automática","footer":"Arrastra un nodo para moverlo (o selecciónalo y usa las flechas del teclado), el extremo de una flecha para anclarlo y su línea para desviarla · doble clic suelta un punto · Ctrl+Z deshace","error":"No se pudo iniciar la escena 3D (WebGL o Three.js no disponible).","routes":"rutas","bridges":"puentes","relaxed":"sin hueco libre","unrouted":"sin ruta","nodeHint":"flechas del teclado para moverlo (Mayús: ×3)","empty":"Aún no hay diseños guardados.","load":"Cargar","del":"Borrar","sure":"¿Seguro?","loaded":"Cargado: ","deleted":"Borrado: ","delFail":"No se pudo borrar","nameNeeded":"Escribe un nombre para el diseño.","saved":"Guardado: ","updated":"Actualizado: ","quota":"No queda espacio para más diseños: borra alguno.","saveFail":"No se pudo guardar","localFail":"No se pudo guardar en este navegador.","noClip":"Este navegador no deja copiar.","copied":"JSON copiado al portapapeles.","copyFail":"No se pudo copiar.","fileSaved":"Archivo guardado.","dlCancel":"Descarga cancelada.","dlRate":"Espera un momento y vuelve a intentarlo.","dlUnavail":"Aquí no se pueden descargar archivos; usa «Copiar JSON».","badFile":"El archivo no es un diseño de este diagrama.","imported":"Importado: {name} (guárdalo si quieres conservarlo).","readFail":"No se pudo leer el archivo JSON.","loading":"Cargando diseños…","slow":"Todavía no se pueden leer tus diseños.","defaultName":"diseño"};
+const Model = (() => {
+// Modelo compartido por la CLI (Node) y el visor (navegador).
+// Debe seguir siendo puro: sin imports, sin DOM, sin THREE. La build lo inyecta en el HTML.
+
+const BG = '#121212';
+const DEFAULT_PALETTE = {
+  neutral: '#e6e6e6',
+  bronze: '#d0700f',
+  silver: '#b59f95',
+  gold: '#e58be8',
+  quarantine: '#ff7f7f'
+};
+const KINDS = { source: 'source', src: 'source', process: 'process', proc: 'process', database: 'database', db: 'database' };
+// lado del nodo en el que se ancla una flecha → sentido del puerto hacia dentro del nodo (0:+x 1:+z 2:-x 3:-z)
+const SIDES = { 'x-': 0, 'z-': 1, 'x+': 2, 'z+': 3 };
+const SIDE_NAMES = ['x-', 'z-', 'x+', 'z+'];
+
+// Añade la geometría derivada de un nodo. hx/hz = medio tamaño en celdas (1 → ocupa 3×3 puntos de la cuadrícula).
+function prepareNode(n) {
+  n.kind = KINDS[n.kind] || n.kind;
+  n.tier = n.tier || 'neutral';
+  n.x0 = n.x; n.z0 = n.z;
+  if (n.kind === 'database') {
+    n.r = n.hx * 1.15; n.vx = n.vz = n.r; n.ht = n.hx >= 2 ? 2.6 : 1.9;
+  } else if (n.kind === 'process') {
+    n.vx = n.hx + .25; n.vz = n.hz + .25; n.ht = 1.5;
+  } else {
+    n.vx = n.hx + .1; n.vz = n.hz + .1; n.ht = .3;
+  }
+  return n;
+}
+
+const nameOf = n => n.label || n.name || n.id;
+
+// color (nombre de tono) de una flecha: el de la base de datos a la que llega, si no el de la que sale, si no neutro
+function edgeTier(a, b, e) {
+  if (e && e.tier) return e.tier;
+  if (b.kind === 'database') return b.tier;
+  if (a.kind === 'database') return a.tier;
+  return 'neutral';
+}
+
+// rectángulo [x0,z0,x1,z1] de una zona a partir de la posición de sus nodos
+function zoneBox(z, byId) {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const id of z.members) {
+    const n = byId[id];
+    x0 = Math.min(x0, n.x - n.vx); x1 = Math.max(x1, n.x + n.vx);
+    z0 = Math.min(z0, n.z - n.vz); z1 = Math.max(z1, n.z + n.vz);
+  }
+  return [x0 - z.pad, z0 - z.pad, x1 + z.pad, z1 + z.pad];
+}
+
+// copia limpia de las aristas de la especificación (estado editable del visor)
+function freshEdges(specEdges) {
+  return specEdges.map(e => ({
+    a: e.a, b: e.b, tier: e.tier || null,
+    sp: e.sp ? { s: e.sp.s, o: e.sp.o } : null,
+    tp: e.tp ? { s: e.tp.s, o: e.tp.o } : null,
+    wps: (e.wps || []).map(w => [w[0], w[1]])
+  }));
+}
+
+const isGridInt = v => Number.isInteger(v) && Math.abs(v) < 500;
+function okPin(n, p) {
+  return p === null || (!!p && [0, 1, 2, 3].includes(p.s) && isGridInt(p.o) && Math.abs(p.o) <= ((p.s & 1) ? n.hx : n.hz));
+}
+
+return { BG, DEFAULT_PALETTE, KINDS, SIDES, SIDE_NAMES, prepareNode, nameOf, edgeTier, zoneBox, freshEdges, isGridInt, okPin };
+})();
+const Router = (() => {
+// Enrutado ortogonal compartido por la CLI (check) y el visor. Puro: sin imports ni DOM.
+//
+// A* sobre estados (punto de la cuadrícula, sentido). Coste 1 por paso; los giros y los cruces solo desempatan,
+// así que cada ruta es de longitud mínima dentro del hueco que le dejan las anteriores.
+// Reglas: ninguna ruta comparte un tramo con otra; en un cruce se sigue recto y la ruta posterior hace un puente.
+// Si una arista no tiene hueco limpio se enruta en modo relajado (puede compartir tramos) y se cuenta en nRelax.
+
+const DX = [1, 0, -1, 0], DZ = [0, 1, 0, -1];
+const MIN_GAP = 3;   // carriles libres mínimos entre los bordes de dos nodos
+const TURN = .01, CROSS = .05, MARGIN = 9;
+
+// puerto = punto de la cuadrícula junto al borde de un nodo; s = sentido hacia dentro del nodo, o = desplazamiento sobre ese lado
+function portAt(n, s, o) {
+  if (s === 0) return { x: n.x - n.hx - 1, z: n.z + o, d: 0, o };
+  if (s === 2) return { x: n.x + n.hx + 1, z: n.z + o, d: 2, o };
+  if (s === 1) return { x: n.x + o, z: n.z - n.hz - 1, d: 1, o };
+  return { x: n.x + o, z: n.z + n.hz + 1, d: 3, o };
+}
+function ports(n) {
+  const P = [];
+  for (let o = -n.hz; o <= n.hz; o++) P.push(portAt(n, 0, o), portAt(n, 2, o));
+  for (let o = -n.hx; o <= n.hx; o++) P.push(portAt(n, 1, o), portAt(n, 3, o));
+  return P;
+}
+// punto donde la flecha toca el contorno visible del nodo
+function stubEnd(n, p) {
+  const ux = DX[p.d], uz = DZ[p.d];
+  if (n.kind === 'database') {
+    const o = (p.d & 1) ? p.x - n.x : p.z - n.z, a = Math.sqrt(Math.max(0, n.r * n.r - o * o));
+    return (p.d & 1) ? [p.x, n.z - uz * a] : [n.x - ux * a, p.z];
+  }
+  return (p.d & 1) ? [p.x, n.z - uz * n.vz] : [n.x - ux * n.vx, p.z];
+}
+// ¿cabe el nodo n en (x,z) dejando al menos MIN_GAP carriles con los demás?
+function canPlace(n, x, z, nodes) {
+  for (const m of nodes) {
+    if (m === n) continue;
+    if (Math.abs(x - m.x) < n.hx + m.hx + MIN_GAP && Math.abs(z - m.z) < n.hz + m.hz + MIN_GAP) return false;
+  }
+  return true;
+}
+
+class Heap {
+  constructor() { this.k = []; this.v = []; }
+  get size() { return this.k.length; }
+  push(key, val) {
+    const k = this.k, v = this.v; let i = k.length; k.push(key); v.push(val);
+    while (i > 0) { const p = (i - 1) >> 1; if (k[p] <= key) break; k[i] = k[p]; v[i] = v[p]; i = p; }
+    k[i] = key; v[i] = val;
+  }
+  pop() {
+    const k = this.k, v = this.v, top = v[0], lk = k.pop(), lv = v.pop(), n = k.length;
+    if (n) {
+      let i = 0;
+      for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && k[c + 1] < k[c]) c++; if (k[c] >= lk) break; k[i] = k[c]; v[i] = v[c]; i = c; }
+      k[i] = lk; v[i] = lv;
+    }
+    return top;
+  }
+}
+
+// edges: [{a,b,sp,tp,wps}] · devuelve {routes:[{e,a,b,pts,bridges,relaxed}], nBridges, nRelax, unrouted:[e]}
+function routeAll(nodes, edges) {
+  const byId = {}; for (const n of nodes) byId[n.id] = n;
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const n of nodes) { x0 = Math.min(x0, n.x - n.hx); x1 = Math.max(x1, n.x + n.hx); z0 = Math.min(z0, n.z - n.hz); z1 = Math.max(z1, n.z + n.hz); }
+  for (const e of edges) for (const w of e.wps) { x0 = Math.min(x0, w[0]); x1 = Math.max(x1, w[0]); z0 = Math.min(z0, w[1]); z1 = Math.max(z1, w[1]); }
+  const GX0 = x0 - MARGIN, GX1 = x1 + MARGIN, GZ0 = z0 - MARGIN, GZ1 = z1 + MARGIN;
+  const W = GX1 - GX0 + 1, H = GZ1 - GZ0 + 1, NN = W * H;
+  const blk = new Uint8Array(NN);
+  let occ = new Uint8Array(NN);   // 0 libre, 1 tramo recto en x, 2 recto en z, 3 bloqueado (giro, extremo o cruce)
+  let segs = new Set();
+  const id = (x, z) => (x < GX0 || x > GX1 || z < GZ0 || z > GZ1) ? -1 : (z - GZ0) * W + (x - GX0);
+  const sk = (a, b) => a < b ? a * NN + b : b * NN + a;
+  for (const n of nodes) for (let x = n.x - n.hx; x <= n.x + n.hx; x++) for (let z = n.z - n.hz; z <= n.z + n.hz; z++) blk[id(x, z)] = 1;
+
+  function search(starts, tgt, relax) {
+    const S = NN * 4, g = new Float64Array(S).fill(Infinity), pv = new Int32Array(S).fill(-1), closed = new Uint8Array(S);
+    let tx0 = Infinity, tx1 = -Infinity, tz0 = Infinity, tz1 = -Infinity;
+    for (const i of tgt.keys()) { const x = i % W + GX0, z = ((i / W) | 0) + GZ0; tx0 = Math.min(tx0, x); tx1 = Math.max(tx1, x); tz0 = Math.min(tz0, z); tz1 = Math.max(tz1, z); }
+    const hs = (x, z) => Math.max(0, tx0 - x, x - tx1) + Math.max(0, tz0 - z, z - tz1);
+    const heap = new Heap();
+    for (const s0 of starts) { const s = s0.i * 4 + s0.d; g[s] = 0; heap.push(hs(s0.i % W + GX0, ((s0.i / W) | 0) + GZ0), s); }
+    while (heap.size) {
+      const s = heap.pop(); if (closed[s]) continue; closed[s] = 1;
+      const i = s >> 2, d = s & 3, x = i % W + GX0, z = ((i / W) | 0) + GZ0;
+      if (tgt.has(i)) { const ids = [], ds = []; let c = s; while (c !== -1) { ids.push(c >> 2); ds.push(c & 3); c = pv[c]; } ids.reverse(); ds.reverse(); return { ids, ds }; }
+      const o = relax ? 0 : occ[i], crossing = o === 1 || o === 2;
+      for (let nd = 0; nd < 4; nd++) {
+        if (nd === ((d + 2) & 3)) continue;
+        if (crossing && nd !== d) continue;            // en un cruce solo se sigue recto
+        const j = id(x + DX[nd], z + DZ[nd]); if (j < 0 || blk[j]) continue;
+        let c = 1 + (nd !== d ? TURN : 0);
+        if (!relax) {
+          if (segs.has(sk(i, j))) continue;             // nunca compartir tramos
+          const oj = occ[j]; if (oj === 3) continue;
+          if (oj) { if ((nd & 1) === oj - 1) continue; c += CROSS; }
+        }
+        const ns = j * 4 + nd, ng = g[s] + c;
+        if (ng < g[ns]) { g[ns] = ng; pv[ns] = s; heap.push(ng + hs(x + DX[nd], z + DZ[nd]), ns); }
+      }
+    }
+    return null;
+  }
+
+  // origen → puntos de paso → destino, marcando la ocupación tramo a tramo
+  function routeEdge(e, relax) {
+    const A = byId[e.a], B = byId[e.b];
+    const free = p => { const i = id(p.x, p.z); return i >= 0 && !blk[i] && (relax || !occ[i]); };
+    let starts = (e.sp ? [portAt(A, e.sp.s, e.sp.o)] : ports(A)).filter(free).map(p => ({ i: id(p.x, p.z), d: (p.d + 2) & 3, p }));
+    if (!starts.length) return null;
+    const dst = new Map(); for (const p of (e.tp ? [portAt(B, e.tp.s, e.tp.o)] : ports(B))) if (free(p)) dst.set(id(p.x, p.z), p);
+    if (!dst.size) return null;
+    const legs = [];
+    for (const w of e.wps) {
+      const i = id(w[0], w[1]); if (i < 0 || blk[i] || (!relax && occ[i])) continue;
+      const prev = legs[legs.length - 1]; if (prev && prev.has(i)) continue;
+      legs.push(new Map([[i, null]]));
+    }
+    legs.push(dst);
+    const ids = [], ds = [], br = []; let sp = null, tp = null;
+    for (const L of legs) {
+      const r = search(starts, L, relax); if (!r) return null;
+      const from = ids.length ? ids.length - 1 : 0;
+      if (!ids.length) { ids.push(...r.ids); ds.push(...r.ds); sp = starts.find(s => s.i === r.ids[0]).p; }
+      else { ids.push(...r.ids.slice(1)); ds.push(...r.ds.slice(1)); }
+      if (!relax) {
+        for (let k = from; k <= ids.length - 2; k++) {
+          const i = ids[k];
+          if (k === 0) { occ[i] = 3; continue; }
+          if (ds[k] !== ds[k + 1]) occ[i] = 3; else if (occ[i] === 0) occ[i] = (ds[k] & 1) + 1; else { occ[i] = 3; br.push(k); }
+        }
+        for (let k = from + 1; k < ids.length; k++) segs.add(sk(ids[k - 1], ids[k]));
+      }
+      starts = [{ i: ids[ids.length - 1], d: ds[ds.length - 1] }];
+      tp = L.get(ids[ids.length - 1]);
+    }
+    if (!relax) occ[ids[ids.length - 1]] = 3;
+    return { ids, ds, br, sp, tp };
+  }
+
+  const routes = [], unrouted = []; let nBridges = 0, nRelax = 0;
+  const man = e => Math.abs(byId[e.a].x - byId[e.b].x) + Math.abs(byId[e.a].z - byId[e.b].z);
+  const pri = e => (e.sp || e.tp || e.wps.length ? 0 : 1e4) + man(e);   // primero las rutas fijadas a mano, luego las cortas
+  for (const e of edges.slice().sort((p, q) => pri(p) - pri(q))) {
+    const occS = occ.slice(), segS = new Set(segs);
+    let r = routeEdge(e, false), relaxed = false;
+    if (!r) { occ = occS; segs = segS; r = routeEdge(e, true); relaxed = true; }
+    if (!r) { unrouted.push(e); continue; }
+    if (relaxed) nRelax++;
+    const A = byId[e.a], B = byId[e.b], pts = [stubEnd(A, r.sp)];
+    for (const i of r.ids) pts.push([i % W + GX0, ((i / W) | 0) + GZ0]);
+    pts.push(stubEnd(B, r.tp));
+    routes.push({ e, a: A, b: B, pts, bridges: r.br.map(k => pts[k + 1]), relaxed, sp: r.sp, tp: r.tp });
+    nBridges += r.br.length;
+  }
+  return { routes, nBridges, nRelax, unrouted };
+}
+
+return { MIN_GAP, portAt, ports, stubEnd, canPlace, routeAll };
+})();
+/* ===== runtime/01-boot.js ===== */
+/* ---------- arranque: datos de la especificación, diseño guardado y deshacer ----------
+   En este punto la build ya ha definido SPEC (especificación normalizada), TXT (textos de la interfaz),
+   Model y Router (lib/model.mjs y lib/router.mjs). */
+const fail = () => { document.getElementById('err').hidden = false; document.body.dataset.isoflow = 'error'; };
+if (!window.THREE) { fail(); return; }
+const T = THREE;
+const COL = { bg: new T.Color(SPEC.bg).getHex() };
+for (const k in SPEC.palette) COL[k] = new T.Color(SPEC.palette[k]).getHex();
+const MAJOR = 3;                       // una línea marcada cada 3 celdas; Mayús+flecha mueve 3 celdas
+const NODES = SPEC.nodes.map(n => Model.prepareNode({ ...n }));
+const byId = {}; for (const n of NODES) byId[n.id] = n;
+const ZONES = SPEC.zones.map(z => ({ ...z }));
+const nameOf = Model.nameOf;
+// una arista: origen, destino, anclajes fijados (lado + desplazamiento) y puntos de paso
+let edges = Model.freshEdges(SPEC.edges);
+
+const KEY = SPEC.meta.storageKey + '-layout-v1';
+const layout = () => ({ n: Object.fromEntries(NODES.map(n => [n.id, [n.x, n.z]])), e: edges.map(e => ({ a: e.a, b: e.b, sp: e.sp, tp: e.tp, w: e.wps })) });
+const snap = () => JSON.stringify(layout());
+const isInt = Model.isGridInt;
+function applyLayout(L) {
+  if (!L || typeof L !== 'object') return;
+  if (L.n) for (const id in L.n) { const n = byId[id], p = L.n[id]; if (n && Array.isArray(p) && isInt(p[0]) && isInt(p[1])) { n.x = p[0]; n.z = p[1]; } }
+  if (Array.isArray(L.e)) {
+    const out = [];
+    for (const e of L.e) {
+      if (!e || !byId[e.a] || !byId[e.b] || e.a === e.b) continue;
+      const sp = e.sp ?? null, tp = e.tp ?? null; if (!Model.okPin(byId[e.a], sp) || !Model.okPin(byId[e.b], tp)) continue;
+      const w = Array.isArray(e.w) ? e.w.filter(p => Array.isArray(p) && isInt(p[0]) && isInt(p[1])).map(p => [p[0], p[1]]) : [];
+      const orig = SPEC.edges.find(s => s.a === e.a && s.b === e.b);
+      out.push({ a: e.a, b: e.b, tier: orig ? orig.tier : null, sp: sp && { s: sp.s, o: sp.o }, tp: tp && { s: tp.s, o: tp.o }, wps: w });
+    }
+    if (out.length) edges = out;
+  }
+}
+function save() { try { localStorage.setItem(KEY, snap()); } catch (e) {} }
+try { const s = localStorage.getItem(KEY); if (s) applyLayout(JSON.parse(s)); } catch (e) {}
+const undoStack = [];
+const bUndo = document.getElementById('bUndo');
+function pushUndo(before) { undoStack.push(before); if (undoStack.length > 60) undoStack.shift(); bUndo.disabled = false; }
+
+/* ===== runtime/02-scene.js ===== */
+/* ---------- escena: cuadrícula, zonas y nodos ---------- */
+const stage = document.getElementById('stage'), labelsEl = document.getElementById('labels');
+let renderer;
+try { renderer = new T.WebGLRenderer({ antialias: true }); } catch (e) { fail(); return; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+stage.appendChild(renderer.domElement);
+const scene = new T.Scene(); scene.background = new T.Color(COL.bg);
+const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000);
+scene.add(new T.AmbientLight(0xffffff, .5));
+const sun = new T.DirectionalLight(0xffffff, .75); sun.position.set(.55, 1, .2); scene.add(sun);
+let dirty = true;
+
+/* cuadrícula de fondo, tenue y amplia para poder mover cosas lejos */
+{
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const n of NODES) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); z0 = Math.min(z0, n.z); z1 = Math.max(z1, n.z); }
+  x0 = Math.floor((x0 - 45) / 3) * 3; z0 = Math.floor((z0 - 45) / 3) * 3; x1 = Math.ceil((x1 + 45) / 3) * 3; z1 = Math.ceil((z1 + 45) / 3) * 3;
+  const a = [], b = [];
+  for (let x = x0; x <= x1; x++) (x % MAJOR === 0 ? b : a).push(x, 0, z0, x, 0, z1);
+  for (let z = z0; z <= z1; z++) (z % MAJOR === 0 ? b : a).push(x0, 0, z, x1, 0, z);
+  const bg = new T.Color(COL.bg);
+  for (const [arr, k] of [[a, .018], [b, .04]]) {
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(arr, 3));
+    scene.add(new T.LineSegments(g, new T.LineBasicMaterial({ color: bg.clone().lerp(new T.Color(0xffffff), k) })));
+  }
+}
+
+function quadsMesh(pos, mat) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); return new T.Mesh(g, mat); }
+function quad(P, a, b, c, d) { P.push(...a, ...b, ...c, ...a, ...c, ...d); }
+function clearGroup(g) { for (const c of [...g.children]) { g.remove(c); if (c.geometry) c.geometry.dispose(); } }
+
+/* zonas: se recalculan a partir de la posición de sus nodos */
+const zoneGroup = new T.Group(); scene.add(zoneGroup);
+let zoneBoxes = [];
+for (const z of ZONES) {
+  z.dm = new T.MeshBasicMaterial({ color: COL[z.tier], transparent: true, opacity: z.tier === 'neutral' ? .45 : .8, side: T.DoubleSide, depthWrite: false });
+  z.fm = new T.MeshBasicMaterial({ color: COL[z.tier], transparent: true, opacity: .035, depthWrite: false });
+}
+function buildZones() {
+  clearGroup(zoneGroup); zoneBoxes = [];
+  for (const z of ZONES) {
+    const [x0, z0, x1, z1] = z.box = Model.zoneBox(z, byId); zoneBoxes.push(z.box);
+    const P = [], W = .07, Y = .012, DASH = .45, GAP = .3;
+    for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) {
+      const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, wx = -uz * W / 2, wz = ux * W / 2;
+      for (let s = 0; s < L; s += DASH + GAP) {
+        const e = Math.min(L, s + DASH), p = [ax + ux * s, az + uz * s], q = [ax + ux * e, az + uz * e];
+        quad(P, [p[0] - wx, Y, p[1] - wz], [p[0] + wx, Y, p[1] + wz], [q[0] + wx, Y, q[1] + wz], [q[0] - wx, Y, q[1] - wz]);
+      }
+    }
+    zoneGroup.add(quadsMesh(P, z.dm));
+    const f = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), z.fm);
+    f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, .006, (z0 + z1) / 2); zoneGroup.add(f);
+  }
+  placeZoneLabels();
+}
+/* nombre de zona: texto tumbado en el suelo a lo largo del borde superior izquierdo */
+const labelBasis = new T.Matrix4().makeBasis(new T.Vector3(0, 0, -1), new T.Vector3(-1, 0, 0), new T.Vector3(0, 1, 0));
+function makeZoneLabels() {
+  for (const z of ZONES) {
+    if (!z.label) continue;
+    if (z.lab) { scene.remove(z.lab); z.lab.geometry.dispose(); z.lab.material.map.dispose(); z.lab.material.dispose(); }
+    const c = document.createElement('canvas'), g = c.getContext('2d'), F = '800 120px Nunito, system-ui, sans-serif';
+    g.font = F; const w = Math.ceil(g.measureText(z.label).width) + 24; c.width = w; c.height = 160;
+    g.font = F; g.fillStyle = '#' + new T.Color(COL[z.tier]).getHexString(); g.fillText(z.label, 12, 124);
+    const tex = new T.CanvasTexture(c); tex.anisotropy = 8;
+    const PH = 2, PW = PH * w / 160;
+    const m = new T.Mesh(new T.PlaneGeometry(PW, PH), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+    m.quaternion.setFromRotationMatrix(labelBasis); m.userData.sz = [PW, PH];
+    z.lab = m; scene.add(m);
+  }
+  placeZoneLabels();
+}
+function placeZoneLabels() {
+  for (const z of ZONES) { if (!z.lab || !z.box) continue; const [PW, PH] = z.lab.userData.sz, [x0, , , z1] = z.box; z.lab.position.set(x0 - .05 - PH / 2, .015, z1 - .2 - PW / 2); }
+  dirty = true;
+}
+
+/* nodos: procesos (caja gris con motor), bases de datos (cilindro con anillos) y fuentes (losa con icono) */
+const pick = [];
+const ENGINE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="none" stroke="#24272c" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"><path d="M14 24h6v-6h20l6 6h6v-4h6v24h-6v-4h-6l-8 8H22l-8-8z"/><path d="M6 26v16M6 34h8"/><path d="M26 12h12M32 12v6"/><path d="M34 24l-6 10h8l-5 9"/></g></svg>';
+function engineTex(nx, nz) {
+  const c = document.createElement('canvas'); c.width = 256 * nx; c.height = 256 * nz;
+  const g = c.getContext('2d'); g.fillStyle = '#c3c7ce'; g.fillRect(0, 0, c.width, c.height);
+  const tex = new T.CanvasTexture(c); tex.anisotropy = 8;
+  const img = new Image();
+  img.onload = () => { for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) g.drawImage(img, i * 256 + 36, j * 256 + 36, 184, 184); tex.needsUpdate = true; dirty = true; };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ENGINE);
+  return tex;
+}
+const srcTops = [];
+function drawSrcTop(o) {
+  const g = o.c.getContext('2d'); g.fillStyle = '#2b2b31'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#e6e6e6'; g.lineWidth = 6; g.strokeRect(22, 22, 212, 212);
+  g.fillStyle = '#e6e6e6'; g.font = '800 ' + (o.t.length > 4 ? 52 : o.t.length > 3 ? 64 : 84) + 'px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(o.t, 128, 134); o.tex.needsUpdate = true; dirty = true;
+}
+const edgeLine = new T.LineBasicMaterial({ color: 0xe6e6e6 });
+for (const n of NODES) {
+  const grp = new T.Group(); grp.userData.id = n.id;
+  if (n.kind === 'process') {
+    const gray = new T.MeshLambertMaterial({ color: 0x8d929a });
+    const top = new T.MeshLambertMaterial({ map: engineTex(Math.max(1, Math.round(n.hx / n.hz)), Math.max(1, Math.round(n.hz / n.hx))) });
+    const geo = new T.BoxGeometry(n.vx * 2, n.ht, n.vz * 2);
+    const m = new T.Mesh(geo, [gray, gray, top, gray, gray, gray]); m.position.y = n.ht / 2; grp.add(m); pick.push(m);
+    const e = new T.LineSegments(new T.EdgesGeometry(geo), edgeLine); e.position.y = n.ht / 2; grp.add(e);
+  } else if (n.kind === 'database') {
+    const c = new T.Color(COL[n.tier]);
+    const side = new T.MeshLambertMaterial({ color: c }), top = new T.MeshLambertMaterial({ color: c.clone().lerp(new T.Color(0xffffff), .35) });
+    const m = new T.Mesh(new T.CylinderGeometry(n.r, n.r, n.ht, 56, 1), [side, top, side]); m.position.y = n.ht / 2; grp.add(m); pick.push(m);
+    const dark = new T.MeshBasicMaterial({ color: c.clone().multiplyScalar(.42) }), light = new T.MeshBasicMaterial({ color: c.clone().lerp(new T.Color(0xffffff), .6) });
+    for (const [f, mat] of [[1 / 3, dark], [2 / 3, dark], [1, light], [0, dark]]) {
+      const ring = new T.Mesh(new T.TorusGeometry(n.r + .005, n.hx >= 2 ? .06 : .045, 6, 72), mat); ring.rotation.x = Math.PI / 2; ring.position.y = n.ht * f; grp.add(ring);
+    }
+  } else {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const tex = new T.CanvasTexture(c); tex.anisotropy = 8;
+    const o = { c, tex, t: n.icon }; srcTops.push(o); drawSrcTop(o);
+    const side = new T.MeshLambertMaterial({ color: 0x2b2b31 }), top = new T.MeshBasicMaterial({ map: tex });
+    const geo = new T.BoxGeometry(n.vx * 2, n.ht, n.vz * 2);
+    const m = new T.Mesh(geo, [side, side, top, side, side, side]); m.position.y = n.ht / 2; grp.add(m); pick.push(m);
+    const e = new T.LineSegments(new T.EdgesGeometry(geo), edgeLine); e.position.y = n.ht / 2; grp.add(e);
+  }
+  scene.add(grp); n.grp = grp;
+}
+
+/* ===== runtime/03-routes.js ===== */
+/* ---------- rutas: cintas planas, giros a 90°, puentes, punta de flecha y destellos de flujo ---------- */
+let routes = [], nBridges = 0, nRelax = 0, nUnrouted = 0;
+function routeAll() {
+  const r = Router.routeAll(NODES, edges);
+  routes = r.routes; nBridges = r.nBridges; nRelax = r.nRelax; nUnrouted = r.unrouted.length;
+}
+const routeGroup = new T.Group(); scene.add(routeGroup);
+const casingMat = new T.MeshBasicMaterial({ color: COL.bg, side: T.DoubleSide });
+const flowT = { value: 0 };
+const FLOW_VS = 'attribute float dist;varying float vD;void main(){vD=dist;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
+const FLOW_FS = 'uniform vec3 color;uniform float t;uniform float amp;varying float vD;void main(){float k=fract((vD-t)/3.0);float p=smoothstep(0.0,0.42,k)*(1.0-smoothstep(0.42,0.47,k));gl_FragColor=vec4(color+(vec3(1.0)-color)*0.55*p*amp,1.0);}';
+let oldMats = [];
+function buildRoutes() {
+  clearGroup(routeGroup); for (const m of oldMats) m.dispose(); oldMats = [];
+  for (const r of routes) {
+    const P = [], C = [], Dd = [], HW = .085, Y = .03, BH = .5, BL = .42, AL = .62, AW = .3; let D = 0;
+    const cs = [r.pts[0]];
+    for (let k = 1; k < r.pts.length - 1; k++) {
+      const a = r.pts[k - 1], b = r.pts[k], c = r.pts[k + 1];
+      const col = (a[0] === b[0] && b[0] === c[0]) || (a[1] === b[1] && b[1] === c[1]); if (!col) cs.push(b);
+    }
+    cs.push(r.pts[r.pts.length - 1]);
+    const pts = cs.filter((p, k) => k === 0 || Math.hypot(p[0] - cs[k - 1][0], p[1] - cs[k - 1][1]) > 1e-6);
+    r.poly = pts;
+    const last = pts.length - 2;
+    for (let k = 0; k <= last; k++) {
+      const A = pts[k], B = pts[k + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, wx = -uz * HW, wz = ux * HW;
+      const s0 = k === 0 ? 0 : -HW, s1 = k === last ? L - AL * .6 : L + HW;
+      const cen = r.bridges.filter(p => { const t = (p[0] - A[0]) * ux + (p[1] - A[1]) * uz; return t > 0 && t < L && Math.abs((p[0] - A[0]) * uz - (p[1] - A[1]) * ux) < 1e-6; })
+        .map(p => (p[0] - A[0]) * ux + (p[1] - A[1]) * uz).sort((a, b) => a - b);
+      const sm = [[s0, 0]];
+      for (const c of cen) for (let t = 0; t <= 16; t++) { const f = t / 16; sm.push([c - BL + 2 * BL * f, BH * (1 - Math.cos(2 * Math.PI * f)) / 2]); }
+      sm.push([s1, 0]);
+      for (let t = 0; t < sm.length - 1; t++) {
+        const [sa, ya] = sm[t], [sb, yb] = sm[t + 1]; if (sb <= sa) continue;
+        const pa = [A[0] + ux * sa, A[1] + uz * sa], pb = [A[0] + ux * sb, A[1] + uz * sb];
+        quad(P, [pa[0] - wx, Y + ya, pa[1] - wz], [pa[0] + wx, Y + ya, pa[1] + wz], [pb[0] + wx, Y + yb, pb[1] + wz], [pb[0] - wx, Y + yb, pb[1] - wz]);
+        Dd.push(D + sa, D + sa, D + sb, D + sa, D + sb, D + sb);
+        if (ya > 0 || yb > 0) {      // borde oscuro bajo el puente para separarlo de la línea que cruza
+          const k2 = (HW + .07) / HW;
+          quad(C, [pa[0] - wx * k2, Y + ya - .025, pa[1] - wz * k2], [pa[0] + wx * k2, Y + ya - .025, pa[1] + wz * k2], [pb[0] + wx * k2, Y + yb - .025, pb[1] + wz * k2], [pb[0] - wx * k2, Y + yb - .025, pb[1] - wz * k2]);
+        }
+      }
+      if (k === last) {
+        const tip = B, bx = B[0] - ux * AL, bz = B[1] - uz * AL, px = -uz * AW, pz = ux * AW, ya = Y + .004;
+        P.push(tip[0], ya, tip[1], bx + px, ya, bz + pz, bx - px, ya, bz - pz); Dd.push(D + L, D + L - AL, D + L - AL);
+      }
+      D += L;
+    }
+    r.col = new T.Color(COL[Model.edgeTier(r.a, r.b, r.e)]); r.dim = r.col.clone().lerp(new T.Color(COL.bg), .78);
+    r.mat = new T.ShaderMaterial({ uniforms: { color: { value: r.col.clone() }, amp: { value: 1 }, t: flowT }, vertexShader: FLOW_VS, fragmentShader: FLOW_FS, side: T.DoubleSide });
+    oldMats.push(r.mat);
+    const rm = quadsMesh(P, r.mat); rm.geometry.setAttribute('dist', new T.Float32BufferAttribute(Dd, 1));
+    routeGroup.add(rm);
+    if (C.length) routeGroup.add(quadsMesh(C, casingMat));
+  }
+}
+
+/* asas de edición: extremos (anillo = automático, disco = anclado) y puntos de paso */
+const handleGroup = new T.Group(); scene.add(handleGroup);
+const hRing = new T.RingGeometry(.15, .26, 28), hDisk = new T.CircleGeometry(.26, 28), hBack = new T.CircleGeometry(.34, 28);
+const hMat = new T.MeshBasicMaterial({ color: 0xf2f2f2, depthTest: false }), hBackMat = new T.MeshBasicMaterial({ color: COL.bg, depthTest: false });
+function addHandle(x, z, geo, mat) {
+  for (const [g, m, o] of [[hBack, hBackMat, 20], [geo, mat, 21]]) { const h = new T.Mesh(g, m); h.rotation.x = -Math.PI / 2; h.position.set(x, .08, z); h.renderOrder = o; handleGroup.add(h); }
+}
+let wpMats = [];
+function showHandles(e) {
+  for (const c of [...handleGroup.children]) handleGroup.remove(c);
+  for (const m of wpMats) m.dispose(); wpMats = [];
+  const r = e && routes.find(r => r.e === e); if (!r) { dirty = true; return; }
+  const a = r.pts[0], b = r.pts[r.pts.length - 1];
+  addHandle(a[0], a[1], e.sp ? hDisk : hRing, hMat);
+  addHandle(b[0], b[1], e.tp ? hDisk : hRing, hMat);
+  const wm = new T.MeshBasicMaterial({ color: r.col, depthTest: false }); wpMats.push(wm);
+  for (const w of e.wps) addHandle(w[0], w[1], hDisk, wm);
+  dirty = true;
+}
+
+/* ===== runtime/04-view.js ===== */
+/* ---------- etiquetas HTML sobre los nodos ---------- */
+const labels = [];
+for (const n of NODES) {
+  if (!n.label) continue;
+  const el = document.createElement('div'); el.className = 'lb'; el.textContent = n.label;
+  el.style.color = '#' + new T.Color(COL[n.tier]).getHexString();
+  labelsEl.appendChild(el);
+  labels.push({ id: n.id, el, pos: new T.Vector3() });
+}
+let nb = {};
+
+/* ---------- reconstrucción tras cualquier cambio ---------- */
+const statsEl = document.getElementById('stats');
+function rebuild() {
+  for (const n of NODES) n.grp.position.set(n.x, 0, n.z);
+  for (const L of labels) { const n = byId[L.id]; L.pos.set(n.x, n.ht + .35, n.z); }
+  buildZones(); routeAll(); buildRoutes();
+  nb = {}; for (const n of NODES) nb[n.id] = new Set([n.id]);
+  for (const r of routes) { nb[r.a.id].add(r.b.id); nb[r.b.id].add(r.a.id); }
+  statsEl.textContent = routes.length + ' ' + TXT.routes + ' · ' + nBridges + ' ' + TXT.bridges + (nRelax ? ' · ' + nRelax + ' ' + TXT.relaxed : '') + (nUnrouted ? ' · ' + nUnrouted + ' ' + TXT.unrouted : '');
+  // estado legible por `isoflow shot` y por pruebas
+  Object.assign(document.body.dataset, { isoflow: 'ready', routes: routes.length, bridges: nBridges, relaxed: nRelax, unrouted: nUnrouted });
+  focus();
+}
+
+/* ---------- cámara: isométrica fija, desplazamiento y zoom ---------- */
+const ISO = Math.atan(Math.SQRT1_2), TOP = Math.PI / 2, VH = 34;
+const st = { tx: 0, tz: 0, zoom: 1, el: ISO };
+let anim = null;
+const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function applyCam() {
+  const c = Math.cos(st.el), s = Math.sin(st.el), D = 200;
+  cam.position.set(st.tx + D * c * Math.SQRT1_2, D * s, st.tz + D * c * Math.SQRT1_2);
+  cam.up.set(-1, 0, -1).normalize(); cam.lookAt(st.tx, 0, st.tz);
+  cam.zoom = st.zoom; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+}
+const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0), ndc = new T.Vector2();
+function setNdc(cx, cy) { const b = renderer.domElement.getBoundingClientRect(); ndc.set((cx - b.left) / b.width * 2 - 1, -((cy - b.top) / b.height) * 2 + 1); }
+function groundAt(cx, cy) { applyCam(); setNdc(cx, cy); ray.setFromCamera(ndc, cam); const p = new T.Vector3(); ray.ray.intersectPlane(plane, p); return p; }
+const ppu = () => renderer.domElement.clientHeight / ((cam.top - cam.bottom) / cam.zoom);
+const clampZ = z => Math.min(12, Math.max(.25, z));
+function zoomAt(cx, cy, f) { const g0 = groundAt(cx, cy); st.zoom = clampZ(st.zoom * f); const g1 = groundAt(cx, cy); st.tx += g0.x - g1.x; st.tz += g0.z - g1.z; dirty = true; }
+// encuadre que muestra todo el diagrama dejando sitio a la cabecera y al pie
+function fit(el) {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const b of zoneBoxes) { x0 = Math.min(x0, b[0]); z0 = Math.min(z0, b[1]); x1 = Math.max(x1, b[2]); z1 = Math.max(z1, b[3]); }
+  for (const n of NODES) { x0 = Math.min(x0, n.x - 2); x1 = Math.max(x1, n.x + 2); z0 = Math.min(z0, n.z - 2); z1 = Math.max(z1, n.z + 2); }
+  const keep = { ...st }; st.tx = (x0 + x1) / 2; st.tz = (z0 + z1) / 2; st.el = el; st.zoom = 1; applyCam();
+  let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; const v = new T.Vector3();
+  for (const X of [x0 - 2, x1]) for (const Z of [z0 - 2, z1]) for (const Yy of [0, 2.8]) { v.set(X, Yy, Z).applyMatrix4(cam.matrixWorldInverse); a = Math.min(a, v.x); b = Math.max(b, v.x); c = Math.min(c, v.y); d = Math.max(d, v.y); }
+  const vw = cam.right - cam.left, vh = cam.top - cam.bottom, top = 86, bot = 40, hp = renderer.domElement.clientHeight || 1;
+  const zoom = clampZ(Math.min(vw / (b - a), vh * (1 - (top + bot) / hp) / (d - c)) * .94);
+  const mx = (a + b) / 2, my = (c + d) / 2;
+  const r = new T.Vector3(1, 0, -1).normalize(), up = new T.Vector3(-1, 0, -1).normalize(), sn = Math.max(.2, Math.sin(el));
+  const shiftY = my + ((top - bot) / 2) / hp * vh / zoom;
+  const res = { tx: st.tx + r.x * mx + up.x * shiftY / sn, tz: st.tz + r.z * mx + up.z * shiftY / sn, zoom, el };
+  Object.assign(st, keep); return res;
+}
+function tweenTo(to, ms) {
+  if (reduce || !ms) { Object.assign(st, to); anim = null; dirty = true; return; }
+  anim = { from: { ...st }, to: { ...st, ...to }, t0: performance.now(), ms };
+}
+function setViewBtns(el) { document.getElementById('bIso').setAttribute('aria-pressed', String(el === ISO)); document.getElementById('bTop').setAttribute('aria-pressed', String(el === TOP)); }
+document.getElementById('bIso').onclick = () => { setViewBtns(ISO); tweenTo({ el: ISO }, 450); };
+document.getElementById('bTop').onclick = () => { setViewBtns(TOP); tweenTo({ el: TOP }, 450); };
+document.getElementById('bReset').onclick = () => { setViewBtns(ISO); sel = null; hov = null; focus(); tweenTo(fit(ISO), 550); };
+
+/* ===== runtime/05-edit.js ===== */
+/* ---------- selección y resaltado ---------- */
+let hov = null, sel = null; // {t:'node',id} | {t:'edge',e}
+const editEl = document.getElementById('edit'), editTxt = document.getElementById('editTxt'), bAutoEl = document.getElementById('bAuto');
+function focus() {
+  if (sel && sel.t === 'edge' && !edges.includes(sel.e)) sel = null;
+  const f = sel || hov;
+  for (const r of routes) {
+    const on = !f || (f.t === 'node' ? (r.a.id === f.id || r.b.id === f.id) : r.e === f.e);
+    r.mat.uniforms.color.value.copy(on ? r.col : r.dim); r.mat.uniforms.amp.value = on ? 1 : .15;
+  }
+  const lit = !f ? null : f.t === 'node' ? nb[f.id] : new Set([f.e.a, f.e.b]);
+  for (const L of labels) L.el.classList.toggle('off', !!lit && !lit.has(L.id));
+  showHandles(f && f.t === 'edge' ? f.e : null);
+  if (sel && sel.t === 'edge') { editTxt.textContent = nameOf(byId[sel.e.a]) + ' → ' + nameOf(byId[sel.e.b]); bAutoEl.hidden = false; editEl.hidden = false; }
+  else if (sel && sel.t === 'node') { editTxt.textContent = nameOf(byId[sel.id]) + ' · ' + TXT.nodeHint; bAutoEl.hidden = true; editEl.hidden = false; }
+  else editEl.hidden = true;
+  dirty = true;
+}
+function pickNode(cx, cy) { applyCam(); setNdc(cx, cy); ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(pick, false)[0]; return h ? h.object.parent.userData.id : null; }
+function segDist(px, pz, a, b) { const vx = b[0] - a[0], vz = b[1] - a[1], L2 = vx * vx + vz * vz || 1; let t = ((px - a[0]) * vx + (pz - a[1]) * vz) / L2; t = Math.max(0, Math.min(1, t)); return [Math.hypot(px - a[0] - vx * t, pz - a[1] - vz * t), t]; }
+// qué hay bajo el puntero: asa de punto de paso, extremo de flecha, nodo, cuerpo de una ruta o nada
+function hitTest(cx, cy, touch) {
+  const g = groundAt(cx, cy), u = ppu(), k = touch ? 1.7 : 1;
+  const thrE = Math.min(.55, 13 * k / u);
+  let best = null, bd = Infinity;
+  for (const r of routes) {
+    const e = r.e;
+    e.wps.forEach((w, j) => { const d = Math.hypot(w[0] - g.x, w[1] - g.z); if (d < thrE && d < bd) { bd = d; best = { t: 'wp', e, idx: j }; } });
+    const a = r.pts[0], b = r.pts[r.pts.length - 1];
+    let d = Math.hypot(a[0] - g.x, a[1] - g.z); if (d < thrE && d < bd) { bd = d; best = { t: 'end', e, which: 'a' }; }
+    d = Math.hypot(b[0] - g.x, b[1] - g.z); if (d < thrE && d < bd) { bd = d; best = { t: 'end', e, which: 'b' }; }
+  }
+  if (best) return best;
+  const nid = pickNode(cx, cy); if (nid) return { t: 'node', id: nid };
+  const thrR = 9 * k / u; bd = thrR;
+  for (const r of routes) for (let s = 0; s < r.poly.length - 1; s++) { const [d] = segDist(g.x, g.z, r.poly[s], r.poly[s + 1]); if (d < bd) { bd = d; best = { t: 'route', e: r.e, r }; } }
+  return best || { t: 'none' };
+}
+
+/* ---------- edición ---------- */
+const insideNode = (x, z) => NODES.some(n => Math.abs(x - n.x) <= n.hx && Math.abs(z - n.z) <= n.hz);
+const canPlace = (n, x, z) => Router.canPlace(n, x, z, NODES);
+function along(poly, x, z) { // distancia sobre la ruta del punto más cercano
+  let best = Infinity, acc = 0, res = 0;
+  for (let s = 0; s < poly.length - 1; s++) { const a = poly[s], b = poly[s + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); const [d, t] = segDist(x, z, a, b); if (d < best) { best = d; res = acc + t * L; } acc += L; }
+  return res;
+}
+function editMove(cx, cy) {
+  const g = groundAt(cx, cy);
+  if (drag.t === 'node') {
+    const n = drag.n, x = Math.round(g.x + drag.off[0]), z = Math.round(g.z + drag.off[1]);
+    if ((x !== n.x || z !== n.z) && canPlace(n, x, z)) { n.x = x; n.z = z; rebuild(); }
+  } else if (drag.t === 'body') {          // arrastrar una línea crea un punto de paso
+    const p = [Math.round(g.x), Math.round(g.z)]; if (insideNode(p[0], p[1])) return;
+    const e = drag.e, r = drag.r, s = along(r.poly, g.x, g.z);
+    const idx = e.wps.filter(w => along(r.poly, w[0], w[1]) < s).length;
+    e.wps.splice(idx, 0, p); drag = { ...drag, t: 'wp', idx }; sel = { t: 'edge', e }; rebuild();
+  } else if (drag.t === 'wp') {
+    const p = [Math.round(g.x), Math.round(g.z)], w = drag.e.wps[drag.idx];
+    if ((p[0] !== w[0] || p[1] !== w[1]) && !insideNode(p[0], p[1])) { drag.e.wps[drag.idx] = p; rebuild(); }
+  } else if (drag.t === 'end') {           // arrastrar un extremo lo ancla en otro punto del borde, o en otro nodo
+    const e = drag.e; let best = null, bd = 1.8;
+    for (const n of NODES) { const d = Math.hypot(Math.max(0, Math.abs(g.x - n.x) - n.vx), Math.max(0, Math.abs(g.z - n.z) - n.vz)); if (d < bd) { bd = d; best = n; } }
+    if (!best || best.id === (drag.which === 'a' ? e.b : e.a)) return;
+    let bp = null, pd = Infinity;
+    for (const p of Router.ports(best)) { const s = Router.stubEnd(best, p), d = Math.hypot(s[0] - g.x, s[1] - g.z); if (d < pd) { pd = d; bp = p; } }
+    const key = drag.which === 'a' ? 'sp' : 'tp', cur = e[key];
+    if (e[drag.which] === best.id && cur && cur.s === bp.d && cur.o === bp.o) return;
+    e[drag.which] = best.id; e[key] = { s: bp.d, o: bp.o }; rebuild();
+  }
+}
+function commit(before) { if (before !== snap()) { pushUndo(before); save(); } }
+function undo() {
+  flushKb();
+  const s = undoStack.pop(); if (!s) return;
+  bUndo.disabled = !undoStack.length;
+  try { applyLayout(JSON.parse(s)); } catch (e) {}
+  sel = null; hov = null; drag = null; rebuild(); save();
+}
+bUndo.onclick = undo;
+document.getElementById('bOrig').onclick = () => {
+  const before = snap();
+  for (const n of NODES) { n.x = n.x0; n.z = n.z0; }
+  edges = Model.freshEdges(SPEC.edges);
+  sel = null; hov = null; rebuild(); commit(before);
+};
+bAutoEl.onclick = () => {
+  if (!sel || sel.t !== 'edge') return; const before = snap(), e = sel.e;
+  e.sp = null; e.tp = null; e.wps = []; rebuild(); commit(before);
+};
+
+/* ---------- puntero: arrastrar, pellizcar, rueda ---------- */
+const ptrs = new Map(); let drag = null, pinch = null, moved = 0, downAt = null;
+const mid = () => { const [a, b] = [...ptrs.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }; };
+const CURSOR = { node: 'grab', end: 'move', wp: 'move', route: 'pointer', none: 'grab' };
+stage.addEventListener('pointerdown', e => {
+  stage.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); anim = null;
+  if (ptrs.size === 1) {
+    moved = 0; downAt = { x: e.clientX, y: e.clientY };
+    const h = hitTest(e.clientX, e.clientY, e.pointerType !== 'mouse'), before = snap();
+    if (h.t === 'node') { const n = byId[h.id], g = groundAt(e.clientX, e.clientY); drag = { t: 'node', n, off: [n.x - g.x, n.z - g.z], before, hit: h }; }
+    else if (h.t === 'end') drag = { t: 'end', e: h.e, which: h.which, before, hit: h };
+    else if (h.t === 'wp') drag = { t: 'wp', e: h.e, idx: h.idx, before, hit: h };
+    else if (h.t === 'route') drag = { t: 'body', e: h.e, r: h.r, before, hit: h };
+    else drag = { t: 'pan', g: groundAt(e.clientX, e.clientY), hit: h };
+    stage.style.cursor = drag.t === 'pan' || drag.t === 'node' ? 'grabbing' : 'move';
+  } else if (ptrs.size === 2) {
+    if (drag && drag.before) commit(drag.before);
+    drag = null; const m = mid(); pinch = { d: m.d || 1, z: st.zoom, g: groundAt(m.x, m.y) }; moved = 99;
+  }
+});
+stage.addEventListener('pointermove', e => {
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && ptrs.size === 2) { const m = mid(); st.zoom = clampZ(pinch.z * m.d / pinch.d); const g = groundAt(m.x, m.y); st.tx += pinch.g.x - g.x; st.tz += pinch.g.z - g.z; dirty = true; }
+  else if (drag) {
+    moved = Math.max(moved, Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y));
+    if (drag.t === 'pan') { const g = groundAt(e.clientX, e.clientY); st.tx -= g.x - drag.g.x; st.tz -= g.z - drag.g.z; dirty = true; }
+    else if (moved >= 4) editMove(e.clientX, e.clientY);
+  } else if (e.pointerType === 'mouse') {
+    const h = hitTest(e.clientX, e.clientY, false); stage.style.cursor = CURSOR[h.t];
+    const nh = h.t === 'node' ? { t: 'node', id: h.id } : h.t === 'none' ? null : { t: 'edge', e: h.e };
+    const same = (!nh && !hov) || (nh && hov && nh.t === hov.t && nh.id === hov.id && nh.e === hov.e);
+    if (!same) { hov = nh; focus(); }
+  }
+});
+function endPtr(e) {
+  if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
+  if (ptrs.size === 0) {
+    if (drag) {
+      if (moved < 4) { // clic: seleccionar
+        const h = drag.hit;
+        if (h.t === 'node') sel = sel && sel.t === 'node' && sel.id === h.id ? null : { t: 'node', id: h.id };
+        else if (h.t === 'none') sel = null;
+        else sel = sel && sel.t === 'edge' && sel.e === h.e && h.t === 'route' ? null : { t: 'edge', e: h.e };
+        focus();
+      } else if (drag.before) commit(drag.before);
+    }
+    drag = null; pinch = null; stage.style.cursor = 'grab';
+  } else if (ptrs.size === 1) { pinch = null; const [p] = [...ptrs.values()]; downAt = { x: p.x, y: p.y }; drag = { t: 'pan', g: groundAt(p.x, p.y), hit: { t: 'none' } }; }
+}
+stage.addEventListener('pointerup', endPtr); stage.addEventListener('pointercancel', endPtr);
+stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !drag && hov) { hov = null; focus(); } });
+stage.addEventListener('dblclick', e => { // doble clic: quitar un punto de paso o soltar un anclaje
+  const h = hitTest(e.clientX, e.clientY, false), before = snap();
+  if (h.t === 'wp') h.e.wps.splice(h.idx, 1);
+  else if (h.t === 'end') h.e[h.which === 'a' ? 'sp' : 'tp'] = null;
+  else return;
+  sel = { t: 'edge', e: h.e }; rebuild(); commit(before);
+});
+stage.addEventListener('wheel', e => { e.preventDefault(); anim = null; zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.deltaMode === 1 ? .05 : .0015))); }, { passive: false });
+
+/* ---------- teclado ---------- */
+stage.addEventListener('keydown', e => {
+  if (sel && sel.t === 'node' && e.key.startsWith('Arrow')) return; // las flechas mueven el nodo seleccionado
+  const b = renderer.domElement.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2, step = 60;
+  const pan = (dx, dy) => { const g0 = groundAt(cx, cy), g1 = groundAt(cx + dx, cy + dy); st.tx += g1.x - g0.x; st.tz += g1.z - g0.z; dirty = true; };
+  if (e.key === '+' || e.key === '=') zoomAt(cx, cy, 1.2); else if (e.key === '-') zoomAt(cx, cy, 1 / 1.2);
+  else if (e.key === 'ArrowLeft') pan(-step, 0); else if (e.key === 'ArrowRight') pan(step, 0);
+  else if (e.key === 'ArrowUp') pan(0, -step); else if (e.key === 'ArrowDown') pan(0, step); else return;
+  e.preventDefault();
+});
+// mover el nodo seleccionado una celda por pulsación; una tanda de pulsaciones se deshace de una vez
+let kbBefore = null, kbTimer = 0;
+function flushKb() { if (kbBefore) { clearTimeout(kbTimer); commit(kbBefore); kbBefore = null; } }
+function keyStep(key) {
+  // eje de la cuadrícula cuya proyección en pantalla se parece más a la flecha (giro de 15° para desempatar en isométrico)
+  const ang = ({ ArrowRight: 0, ArrowUp: 90, ArrowLeft: 180, ArrowDown: 270 }[key] - 15) * Math.PI / 180, kx = Math.cos(ang), ky = Math.sin(ang);
+  applyCam(); const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
+  const o = new T.Vector3(st.tx, 0, st.tz).project(cam); let best = null, bd = -Infinity;
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const p = new T.Vector3(st.tx + dx, 0, st.tz + dz).project(cam), sx = (p.x - o.x) * w, sy = (p.y - o.y) * h, L = Math.hypot(sx, sy) || 1;
+    const d = (sx * kx + sy * ky) / L; if (d > bd) { bd = d; best = [dx, dz]; }
+  }
+  return best;
+}
+const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+window.addEventListener('keydown', e => {
+  if (typing(e)) return;
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+  else if (e.key === 'Escape' && !layEl.hidden) closeLay();
+  else if (e.key === 'Escape' && sel) { sel = null; focus(); }
+  else if (sel && sel.t === 'node' && e.key.startsWith('Arrow') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    const n = byId[sel.id], [dx, dz] = keyStep(e.key), k = e.shiftKey ? MAJOR : 1;
+    for (let s = k; s >= 1; s--) {
+      const x = n.x + dx * s, z = n.z + dz * s;
+      if (canPlace(n, x, z)) { if (!kbBefore) kbBefore = snap(); n.x = x; n.z = z; rebuild(); clearTimeout(kbTimer); kbTimer = setTimeout(flushKb, 700); break; }
+    }
+  }
+});
+
+/* ===== runtime/06-layouts.js ===== */
+/* ---------- diseños guardados: en la cuenta del usuario (artifact de Claude con db+user) o en este navegador ---------- */
+const layEl = document.getElementById('lay'), bLay = document.getElementById('bLay'), layList = document.getElementById('layList'),
+  layName = document.getElementById('layName'), layMsg = document.getElementById('layMsg'), layWhere = document.getElementById('layWhere'),
+  laySave = document.getElementById('laySave'), layDl = document.getElementById('layDl');
+const LKEY = SPEC.meta.storageKey + '-saved-v1';
+let store = { kind: 'local' }, saved = [], downloads = null;
+const okRec = s => s && typeof s.name === 'string' && s.name && s.layout && typeof s.layout === 'object';
+const byDate = (a, b) => (b.savedAt || 0) - (a.savedAt || 0);
+function msg(t) { layMsg.textContent = t; }
+function fmtDate(ms) { try { return new Date(ms).toLocaleString(SPEC.meta.lang, { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return ''; } }
+function readLocal() { try { const a = JSON.parse(localStorage.getItem(LKEY) || '[]'); return Array.isArray(a) ? a.filter(okRec) : []; } catch (e) { return []; } }
+function writeLocal() { try { localStorage.setItem(LKEY, JSON.stringify(saved)); return true; } catch (e) { msg(TXT.localFail); return false; } }
+function renderSaved() {
+  layList.textContent = '';
+  if (!saved.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = TXT.empty; layList.appendChild(li); return; }
+  for (const s of saved) {
+    const li = document.createElement('li'), nm = document.createElement('div'), b = document.createElement('b'), sp = document.createElement('span');
+    nm.className = 'nm'; b.textContent = s.name; sp.textContent = fmtDate(s.savedAt); nm.append(b, sp);
+    const ld = document.createElement('button'); ld.type = 'button'; ld.textContent = TXT.load; ld.onclick = () => loadRec(s);
+    const del = document.createElement('button'); del.type = 'button'; del.textContent = TXT.del;
+    del.onclick = () => {
+      if (del.dataset.armed) { removeRec(s); return; }
+      del.dataset.armed = '1'; del.textContent = TXT.sure; setTimeout(() => { delete del.dataset.armed; del.textContent = TXT.del; }, 3000);
+    };
+    li.append(nm, ld, del); layList.appendChild(li);
+  }
+}
+function loadRec(s) {
+  flushKb(); const before = snap();
+  applyLayout(s.layout); sel = null; hov = null; rebuild(); commit(before);
+  layName.value = s.name; msg(TXT.loaded + s.name);
+}
+async function removeRec(s) {
+  if (store.kind === 'db') { try { await store.col.doc(s.id).delete(); msg(TXT.deleted + s.name); } catch (e) { msg(TXT.delFail + ' (' + (e && e.code || 'error') + ').'); } }
+  else { saved = saved.filter(x => x !== s); writeLocal(); renderSaved(); msg(TXT.deleted + s.name); }
+}
+async function saveAs(name) {
+  name = name.trim().slice(0, 60); if (!name) { msg(TXT.nameNeeded); layName.focus(); return; }
+  flushKb();
+  const ex = saved.find(s => s.name.toLowerCase() === name.toLowerCase()), rec = { name, savedAt: Date.now(), layout: layout() };
+  if (store.kind === 'db') {
+    laySave.disabled = true;
+    try { await (ex ? store.col.doc(ex.id) : store.col.doc()).set(rec); msg((ex ? TXT.updated : TXT.saved) + name); }
+    catch (e) { msg(e && e.code === 'quota_exceeded' ? TXT.quota : TXT.saveFail + ' (' + (e && e.code || 'error') + ').'); }
+    laySave.disabled = false;
+  } else {
+    if (ex) Object.assign(ex, rec); else saved.push({ id: 'l' + Date.now(), ...rec });
+    saved.sort(byDate); if (writeLocal()) msg((ex ? TXT.updated : TXT.saved) + name); renderSaved();
+  }
+}
+document.getElementById('layForm').addEventListener('submit', e => { e.preventDefault(); saveAs(layName.value); });
+const exportText = () => JSON.stringify({ format: 'isoflow-layout', version: 1, diagram: SPEC.meta.id, name: layName.value.trim() || TXT.defaultName, layout: layout() }, null, 2);
+document.getElementById('layCopy').onclick = () => {
+  if (!navigator.clipboard) { msg(TXT.noClip); return; }
+  navigator.clipboard.writeText(exportText()).then(() => msg(TXT.copied), () => msg(TXT.copyFail));
+};
+layDl.onclick = () => {
+  if (!downloads) return;
+  const nm = (layName.value.trim() || SPEC.meta.id).replace(/[^\w\-áéíóúñÁÉÍÓÚÑ ]+/g, '').trim().replace(/\s+/g, '-') || SPEC.meta.id;
+  downloads.save({ filename: nm + '.json', data: exportText() }).then(() => msg(TXT.fileSaved), e => {
+    const c = e && e.code;
+    if (c === 'declined') msg(TXT.dlCancel); else if (c === 'rate_limited') msg(TXT.dlRate);
+    else { msg(TXT.dlUnavail); if (c === 'unavailable' || c === 'host_unavailable') layDl.hidden = true; }
+  });
+};
+document.getElementById('layFile').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+  f.text().then(t => {
+    const j = JSON.parse(t), L = j && j.layout ? j.layout : j;   // admite {layout} o el diseño a secas
+    if (!L || !L.n) { msg(TXT.badFile); return; }
+    const nm = typeof j.name === 'string' && j.name ? j.name : typeof j.nombre === 'string' && j.nombre ? j.nombre : f.name.replace(/\.json$/i, '');
+    loadRec({ name: nm.slice(0, 60), layout: L });
+    msg(TXT.imported.replace('{name}', layName.value));
+  }).catch(() => msg(TXT.readFail));
+});
+function openLay() {
+  layEl.style.top = Math.round(document.querySelector('header').getBoundingClientRect().bottom + 8) + 'px';
+  layEl.hidden = false; bLay.setAttribute('aria-expanded', 'true'); renderSaved(); layName.focus();
+}
+function closeLay() { layEl.hidden = true; bLay.setAttribute('aria-expanded', 'false'); bLay.focus(); }
+bLay.onclick = () => layEl.hidden ? openLay() : closeLay();
+document.getElementById('layX').onclick = closeLay;
+saved = readLocal().sort(byDate); renderSaved();
+// en un artifact de Claude con las capacidades db + user, la cuenta sustituye al navegador como almacén
+(async () => {
+  const C = window.claude; if (!C || typeof C.use !== 'function') return;
+  const [db, user, dl] = await Promise.all([C.use('db'), C.use('user'), C.use('downloads')].map(p => Promise.resolve(p).catch(() => null)));
+  if (dl) { downloads = dl; layDl.hidden = false; }
+  if (!db || !user) return;
+  let uid = null; try { uid = await user.id(); } catch (e) {}
+  if (!uid) return;
+  const col = db.collection('data/users/' + uid); store = { kind: 'db', col };
+  layWhere.textContent = TXT.whereAccount;
+  saved = []; renderSaved(); layList.firstChild.textContent = TXT.loading;
+  const t = setTimeout(() => { if (!saved.length) layList.firstChild.textContent = TXT.slow; }, 10000);
+  col.onSnapshot(s => {
+    if (!s.metadata.fromCache) clearTimeout(t);
+    saved = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(okRec).sort(byDate); renderSaved();
+  }, e => { clearTimeout(t); store = { kind: 'local' }; saved = readLocal().sort(byDate); renderSaved(); layWhere.textContent = TXT.whereFallback; });
+})();
+
+/* ===== runtime/07-loop.js ===== */
+/* ---------- tamaño, primer dibujo y bucle ---------- */
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight, asp = w / Math.max(1, h);
+  renderer.setSize(w, h); cam.left = -VH * asp / 2; cam.right = VH * asp / 2; cam.top = VH / 2; cam.bottom = -VH / 2; cam.updateProjectionMatrix(); dirty = true;
+}
+new ResizeObserver(resize).observe(document.body);
+resize();
+rebuild();
+Object.assign(st, fit(ISO));
+
+const v3 = new T.Vector3();
+function updLabels() {
+  const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight, u = ppu();
+  labelsEl.classList.toggle('tiny', u < 5);
+  labelsEl.style.setProperty('--fs', Math.max(11, Math.min(17, u * .5)).toFixed(1) + 'px');
+  for (const L of labels) { v3.copy(L.pos).project(cam); L.el.style.transform = 'translate(' + ((v3.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v3.y) / 2 * h).toFixed(1) + 'px) translate(-50%,-100%)'; }
+}
+function loop(now) {
+  if (anim) {
+    const k = Math.min(1, (now - anim.t0) / anim.ms), e = k < .5 ? 2 * k * k : 1 - ((-2 * k + 2) ** 2) / 2;
+    for (const key of ['tx', 'tz', 'zoom', 'el']) st[key] = anim.from[key] + (anim.to[key] - anim.from[key]) * e;
+    if (k >= 1) anim = null; dirty = true;
+  }
+  if (!reduce) flowT.value = now * .0011; // los destellos del flujo redibujan cada fotograma
+  if (dirty) { dirty = false; applyCam(); renderer.render(scene, cam); updLabels(); }
+  else if (!reduce) renderer.render(scene, cam);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* con la fuente cargada se redibujan los textos pintados en lienzo (zonas e iconos de las fuentes) */
+const fontsReady = document.fonts && document.fonts.load ? Promise.race([document.fonts.load('800 120px Nunito'), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
+fontsReady.catch(() => {}).then(() => { makeZoneLabels(); for (const o of srcTops) drawSrcTop(o); });
+
+// acceso para depurar desde la consola
+window.isoflow = { spec: SPEC, layout, get routes() { return routes.map(r => ({ from: r.a.id, to: r.b.id, pts: r.pts, bridges: r.bridges.length, relaxed: r.relaxed })); } };
+
+})();
+</script>
+</body>
+</html>

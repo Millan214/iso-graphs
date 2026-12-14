@@ -1,0 +1,6 @@
+# página original, ahora se genera con la skill (docs/index.html)
+/index.html
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

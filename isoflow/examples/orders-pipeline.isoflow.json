@@ -1,0 +1,33 @@
+{
+  "$schema": "../schemas/isoflow.schema.json",
+  "meta": {
+    "title": "Orders pipeline",
+    "subtitle": "Webhook and CSV sources → staging → warehouse, with a dead-letter queue",
+    "description": "Editable isometric data-flow diagram of an orders pipeline: a Stripe webhook and a CSV export are ingested into staging tables, cleaned into warehouse tables and aggregated into a reporting mart; failed records go to a dead-letter queue.",
+    "lang": "en"
+  },
+  "palette": { "staging": "#5aa9e6", "warehouse": "#7bd389", "mart": "#f2c14e", "dlq": "#ff7f7f" },
+  "nodes": [
+    { "id": "hook", "label": "Stripe webhook", "kind": "source", "icon": "API" },
+    { "id": "csv", "label": "orders.csv", "kind": "source", "icon": "CSV" },
+    { "id": "ingest", "label": "ingest", "kind": "process" },
+    { "id": "st_orders", "label": "stg_orders", "kind": "database", "tier": "staging" },
+    { "id": "st_pay", "label": "stg_payments", "kind": "database", "tier": "staging" },
+    { "id": "clean", "label": "clean & join", "kind": "process" },
+    { "id": "wh_orders", "label": "fct_orders", "kind": "database", "tier": "warehouse" },
+    { "id": "agg", "label": "aggregate", "kind": "process" },
+    { "id": "mart", "label": "mart_revenue", "kind": "database", "tier": "mart" },
+    { "id": "dlq", "name": "dead letters", "kind": "database", "tier": "dlq" }
+  ],
+  "edges": [
+    ["hook", "ingest"], ["csv", "ingest"],
+    ["ingest", "st_orders"], ["ingest", "st_pay"], ["ingest", "dlq"],
+    ["st_orders", "clean"], ["st_pay", "clean"], ["clean", "wh_orders"], ["clean", "dlq"],
+    ["wh_orders", "agg"], ["agg", "mart"]
+  ],
+  "zones": [
+    { "label": "staging", "tier": "staging", "members": ["st_orders", "st_pay"] },
+    { "label": "warehouse", "tier": "warehouse", "members": ["wh_orders"] },
+    { "label": "dead letters", "tier": "dlq", "members": ["dlq"], "pad": 3 }
+  ]
+}

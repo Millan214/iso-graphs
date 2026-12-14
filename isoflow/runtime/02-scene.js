@@ -1,0 +1,123 @@
+/* ---------- escena: cuadrícula, zonas y nodos ---------- */
+const stage = document.getElementById('stage'), labelsEl = document.getElementById('labels');
+let renderer;
+try { renderer = new T.WebGLRenderer({ antialias: true }); } catch (e) { fail(); return; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+stage.appendChild(renderer.domElement);
+const scene = new T.Scene(); scene.background = new T.Color(COL.bg);
+const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000);
+scene.add(new T.AmbientLight(0xffffff, .5));
+const sun = new T.DirectionalLight(0xffffff, .75); sun.position.set(.55, 1, .2); scene.add(sun);
+let dirty = true;
+
+/* cuadrícula de fondo, tenue y amplia para poder mover cosas lejos */
+{
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const n of NODES) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); z0 = Math.min(z0, n.z); z1 = Math.max(z1, n.z); }
+  x0 = Math.floor((x0 - 45) / 3) * 3; z0 = Math.floor((z0 - 45) / 3) * 3; x1 = Math.ceil((x1 + 45) / 3) * 3; z1 = Math.ceil((z1 + 45) / 3) * 3;
+  const a = [], b = [];
+  for (let x = x0; x <= x1; x++) (x % MAJOR === 0 ? b : a).push(x, 0, z0, x, 0, z1);
+  for (let z = z0; z <= z1; z++) (z % MAJOR === 0 ? b : a).push(x0, 0, z, x1, 0, z);
+  const bg = new T.Color(COL.bg);
+  for (const [arr, k] of [[a, .018], [b, .04]]) {
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(arr, 3));
+    scene.add(new T.LineSegments(g, new T.LineBasicMaterial({ color: bg.clone().lerp(new T.Color(0xffffff), k) })));
+  }
+}
+
+function quadsMesh(pos, mat) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); return new T.Mesh(g, mat); }
+function quad(P, a, b, c, d) { P.push(...a, ...b, ...c, ...a, ...c, ...d); }
+function clearGroup(g) { for (const c of [...g.children]) { g.remove(c); if (c.geometry) c.geometry.dispose(); } }
+
+/* zonas: se recalculan a partir de la posición de sus nodos */
+const zoneGroup = new T.Group(); scene.add(zoneGroup);
+let zoneBoxes = [];
+for (const z of ZONES) {
+  z.dm = new T.MeshBasicMaterial({ color: COL[z.tier], transparent: true, opacity: z.tier === 'neutral' ? .45 : .8, side: T.DoubleSide, depthWrite: false });
+  z.fm = new T.MeshBasicMaterial({ color: COL[z.tier], transparent: true, opacity: .035, depthWrite: false });
+}
+function buildZones() {
+  clearGroup(zoneGroup); zoneBoxes = [];
+  for (const z of ZONES) {
+    const [x0, z0, x1, z1] = z.box = Model.zoneBox(z, byId); zoneBoxes.push(z.box);
+    const P = [], W = .07, Y = .012, DASH = .45, GAP = .3;
+    for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) {
+      const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, wx = -uz * W / 2, wz = ux * W / 2;
+      for (let s = 0; s < L; s += DASH + GAP) {
+        const e = Math.min(L, s + DASH), p = [ax + ux * s, az + uz * s], q = [ax + ux * e, az + uz * e];
+        quad(P, [p[0] - wx, Y, p[1] - wz], [p[0] + wx, Y, p[1] + wz], [q[0] + wx, Y, q[1] + wz], [q[0] - wx, Y, q[1] - wz]);
+      }
+    }
+    zoneGroup.add(quadsMesh(P, z.dm));
+    const f = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), z.fm);
+    f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, .006, (z0 + z1) / 2); zoneGroup.add(f);
+  }
+  placeZoneLabels();
+}
+/* nombre de zona: texto tumbado en el suelo a lo largo del borde superior izquierdo */
+const labelBasis = new T.Matrix4().makeBasis(new T.Vector3(0, 0, -1), new T.Vector3(-1, 0, 0), new T.Vector3(0, 1, 0));
+function makeZoneLabels() {
+  for (const z of ZONES) {
+    if (!z.label) continue;
+    if (z.lab) { scene.remove(z.lab); z.lab.geometry.dispose(); z.lab.material.map.dispose(); z.lab.material.dispose(); }
+    const c = document.createElement('canvas'), g = c.getContext('2d'), F = '800 120px Nunito, system-ui, sans-serif';
+    g.font = F; const w = Math.ceil(g.measureText(z.label).width) + 24; c.width = w; c.height = 160;
+    g.font = F; g.fillStyle = '#' + new T.Color(COL[z.tier]).getHexString(); g.fillText(z.label, 12, 124);
+    const tex = new T.CanvasTexture(c); tex.anisotropy = 8;
+    const PH = 2, PW = PH * w / 160;
+    const m = new T.Mesh(new T.PlaneGeometry(PW, PH), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+    m.quaternion.setFromRotationMatrix(labelBasis); m.userData.sz = [PW, PH];
+    z.lab = m; scene.add(m);
+  }
+  placeZoneLabels();
+}
+function placeZoneLabels() {
+  for (const z of ZONES) { if (!z.lab || !z.box) continue; const [PW, PH] = z.lab.userData.sz, [x0, , , z1] = z.box; z.lab.position.set(x0 - .05 - PH / 2, .015, z1 - .2 - PW / 2); }
+  dirty = true;
+}
+
+/* nodos: procesos (caja gris con motor), bases de datos (cilindro con anillos) y fuentes (losa con icono) */
+const pick = [];
+const ENGINE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="none" stroke="#24272c" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"><path d="M14 24h6v-6h20l6 6h6v-4h6v24h-6v-4h-6l-8 8H22l-8-8z"/><path d="M6 26v16M6 34h8"/><path d="M26 12h12M32 12v6"/><path d="M34 24l-6 10h8l-5 9"/></g></svg>';
+function engineTex(nx, nz) {
+  const c = document.createElement('canvas'); c.width = 256 * nx; c.height = 256 * nz;
+  const g = c.getContext('2d'); g.fillStyle = '#c3c7ce'; g.fillRect(0, 0, c.width, c.height);
+  const tex = new T.CanvasTexture(c); tex.anisotropy = 8;
+  const img = new Image();
+  img.onload = () => { for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) g.drawImage(img, i * 256 + 36, j * 256 + 36, 184, 184); tex.needsUpdate = true; dirty = true; };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ENGINE);
+  return tex;
+}
+const srcTops = [];
+function drawSrcTop(o) {
+  const g = o.c.getContext('2d'); g.fillStyle = '#2b2b31'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#e6e6e6'; g.lineWidth = 6; g.strokeRect(22, 22, 212, 212);
+  g.fillStyle = '#e6e6e6'; g.font = '800 ' + (o.t.length > 4 ? 52 : o.t.length > 3 ? 64 : 84) + 'px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(o.t, 128, 134); o.tex.needsUpdate = true; dirty = true;
+}
+const edgeLine = new T.LineBasicMaterial({ color: 0xe6e6e6 });
+for (const n of NODES) {
+  const grp = new T.Group(); grp.userData.id = n.id;
+  if (n.kind === 'process') {
+    const gray = new T.MeshLambertMaterial({ color: 0x8d929a });
+    const top = new T.MeshLambertMaterial({ map: engineTex(Math.max(1, Math.round(n.hx / n.hz)), Math.max(1, Math.round(n.hz / n.hx))) });
+    const geo = new T.BoxGeometry(n.vx * 2, n.ht, n.vz * 2);
+    const m = new T.Mesh(geo, [gray, gray, top, gray, gray, gray]); m.position.y = n.ht / 2; grp.add(m); pick.push(m);
+    const e = new T.LineSegments(new T.EdgesGeometry(geo), edgeLine); e.position.y = n.ht / 2; grp.add(e);
+  } else if (n.kind === 'database') {
+    const c = new T.Color(COL[n.tier]);
+    const side = new T.MeshLambertMaterial({ color: c }), top = new T.MeshLambertMaterial({ color: c.clone().lerp(new T.Color(0xffffff), .35) });
+    const m = new T.Mesh(new T.CylinderGeometry(n.r, n.r, n.ht, 56, 1), [side, top, side]); m.position.y = n.ht / 2; grp.add(m); pick.push(m);
+    const dark = new T.MeshBasicMaterial({ color: c.clone().multiplyScalar(.42) }), light = new T.MeshBasicMaterial({ color: c.clone().lerp(new T.Color(0xffffff), .6) });
+    for (const [f, mat] of [[1 / 3, dark], [2 / 3, dark], [1, light], [0, dark]]) {
+      const ring = new T.Mesh(new T.TorusGeometry(n.r + .005, n.hx >= 2 ? .06 : .045, 6, 72), mat); ring.rotation.x = Math.PI / 2; ring.position.y = n.ht * f; grp.add(ring);
+    }
+  } else {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const tex = new T.CanvasTexture(c); tex.anisotropy = 8;
+    const o = { c, tex, t: n.icon }; srcTops.push(o); drawSrcTop(o);
+    const side = new T.MeshLambertMaterial({ color: 0x2b2b31 }), top = new T.MeshBasicMaterial({ map: tex });
+    const geo = new T.BoxGeometry(n.vx * 2, n.ht, n.vz * 2);
+    const m = new T.Mesh(geo, [side, side, top, side, side, side]); m.position.y = n.ht / 2; grp.add(m); pick.push(m);
+    const e = new T.LineSegments(new T.EdgesGeometry(geo), edgeLine); e.position.y = n.ht / 2; grp.add(e);
+  }
+  scene.add(grp); n.grp = grp;
+}
