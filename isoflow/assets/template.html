@@ -20,26 +20,41 @@
   <div>
     <h1>{{heading}}</h1>
     <p>{{subtitle}}</p>
+    <p id="autoTag" class="auto" role="status" hidden></p>
   </div>
   <nav>
-    <button id="bIso" type="button" aria-pressed="true">{{t.iso}}</button>
-    <button id="bTop" type="button" aria-pressed="false">{{t.top}}</button>
-    <button id="bReset" type="button">{{t.reset}}</button>
-    <span class="sep" aria-hidden="true"></span>
-    <button id="bUndo" type="button" disabled>{{t.undo}}</button>
-    <button id="bOrig" type="button">{{t.original}}</button>
-    <button id="bLay" type="button" aria-expanded="false" aria-controls="lay">{{t.layouts}}</button>
+    <button id="bView" class="view" type="button" aria-pressed="false" title="{{t.viewToggle}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></svg><span>{{t.top}}</span></button>
+    <button id="bMenu" class="ham" type="button" aria-expanded="false" aria-controls="menu" aria-label="{{t.menu}}" title="{{t.menu}}"><span aria-hidden="true"></span></button>
+    <div id="menu" hidden>
+      <button id="bReset" type="button">{{t.reset}}</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button id="bUndo" type="button" disabled>{{t.undo}}</button>
+      <button id="bTidy" type="button">{{t.tidy}}</button>
+      <button id="bOrig" type="button">{{t.original}}</button>
+      <button id="bLay" type="button" aria-expanded="false" aria-controls="lay">{{t.layouts}}</button>
+    </div>
   </nav>
 </header>
 <section id="lay" hidden aria-label="{{t.layoutsTitle}}">
   <div class="lh"><span>{{t.layoutsTitle}}</span><button id="layX" type="button" aria-label="{{t.close}}">×</button></div>
   <form id="layForm"><label class="sr" for="layName">{{t.layoutName}}</label><input id="layName" maxlength="60" placeholder="{{t.layoutName}}" autocomplete="off"><button id="laySave" type="submit">{{t.save}}</button></form>
   <p id="layWhere" class="note">{{t.whereLocal}}</p>
+  <p class="note">{{t.defaultHelp}}</p>
   <ul id="layList"></ul>
   <div class="lrow"><button id="layDl" type="button" hidden>{{t.download}}</button><button id="layCopy" type="button">{{t.copy}}</button><label class="btn" for="layFile">{{t.import}}<input id="layFile" class="sr" type="file" accept=".json,application/json"></label></div>
   <p id="layMsg" class="note" role="status"></p>
 </section>
-<div id="edit" hidden><span id="editTxt"></span><button id="bAuto" type="button">{{t.autoRoute}}</button></div>
+<aside id="info" hidden aria-labelledby="infoName" tabindex="-1">
+  <div class="ih"><span id="infoSw" class="sw" aria-hidden="true"></span><h2 id="infoName"></h2><button id="infoX" type="button" aria-label="{{t.close}}">×</button></div>
+  <p id="infoKind" class="kind"></p>
+  <p id="infoDesc"></p>
+  <dl id="infoDl"></dl>
+  <p id="infoMsg" class="note" role="status"></p>
+</aside>
+<div id="edit" hidden><span id="editTxt"></span><button id="bInfo" type="button" hidden>{{t.details}}</button><button id="bAuto" type="button">{{t.autoRoute}}</button></div>
+<div id="ctx" role="menu" hidden></div>
+<div id="busy" hidden></div>
+<div id="tidy" hidden role="status"><span id="tidyTxt"></span><button id="tidyApply" type="button">{{t.apply}}</button><button id="tidyDiscard" type="button">{{t.discard}}</button><button id="tidyScratch" type="button">{{t.scratch}}</button><button id="tidyClose" type="button">{{t.close}}</button><button id="tidyCancel" type="button">{{t.cancel}}</button></div>
 <footer>
   <span>{{t.footer}}</span>
   <span id="stats"></span>

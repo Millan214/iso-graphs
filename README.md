@@ -28,10 +28,11 @@ Otro ejemplo, en inglés y colocado automáticamente: **[orders pipeline](https:
 |---|---|
 | 🧊 **Isométrico de verdad** | Cámara ortográfica fija, vista superior con un clic, desplazamiento con arrastre y zoom hacia el cursor. |
 | 🗄️ **Piezas reconocibles** | Las fuentes son losas con su icono (API, XLSX, CSV…), los procesos cajas grises con un motor y las bases de datos cilindros clásicos del color de su capa. |
-| ↪️ **Flechas limpias** | Van pegadas al suelo y siguen la cuadrícula con giros de 90°. Cada una toma el camino más corto libre, nunca comparte un tramo con otra y salta con un puente donde se cruzan. |
-| ✨ **Flujo animado** | Unos destellos sutiles recorren cada flecha en el sentido de los datos. |
-| 🖱️ **Editable** | Mueve nodos con el ratón o el teclado, ancla el extremo de una flecha donde quieras, dóblala con puntos de paso y deshaz con Ctrl+Z. |
-| 💾 **Diseños guardados** | Guarda distribuciones con nombre y expórtalas o impórtalas en JSON. Dentro de Claude se guardan en tu cuenta. |
+| ↪️ **Flechas ordenadas** | Van pegadas al suelo, siguen la cuadrícula y giran con curvas suaves. Entran y salen rectas de cada nodo, por el centro del lado si pueden; las que van hacia el mismo sitio comparten pasillo en carriles contiguos y giran juntas, como un mazo de cables bien peinado. El enrutador rodea antes que cruzar: solo cruza (con un puente) cuando el rodeo sería exagerado, y nunca comparten un tramo. |
+| ✨ **Flujo animado** | Unos destellos sutiles recorren cada flecha en el sentido de los datos (oscuros sobre las flechas claras, para que se vean). |
+| 🖱️ **Editable** | Mueve nodos con el ratón o el teclado (viendo su margen de colisión), cambia su tamaño desde las esquinas, añade objetos y conexiones con el clic derecho, ancla el extremo de una flecha donde quieras, dóblala con puntos de paso y deshaz con Ctrl+Z. Doble clic en un nodo abre un panel con su descripción y sus conexiones. |
+| 🧹 **Ordenar** | Un botón propone otra colocación de los nodos con menos cruces y menos giros, y enseña el antes y el después: la aplicas (un solo paso de deshacer) o la descartas. Por defecto retoca poco; «Probar desde cero» recoloca todo. Los nodos con la posición fijada (candado) no se mueven. |
+| 💾 **Diseños guardados** | Guarda distribuciones con nombre y expórtalas o impórtalas en JSON. Marca una como predeterminada (★) y se abrirá al cargar la página y guardará sola cada cambio. Dentro de Claude se guardan en tu cuenta. |
 | 🤖 **Skill para Claude** | Pídele a Claude «hazme un diagrama isométrico de este pipeline» y escribe el JSON, lo valida, lo genera y lo revisa con una captura. |
 | 📦 **Cero dependencias** | Solo hace falta Node 18. El resultado es un único `.html` que funciona sin servidor (y sin red con `--inline-three`). |
 
@@ -99,23 +100,25 @@ El formato completo está en [`isoflow/references/spec.md`](isoflow/references/s
 ```mermaid
 flowchart LR
   A[spec.isoflow.json] --> B[validate]
-  B --> C[place<br/>capas automáticas]
+  B --> C[place<br/>capas + búsqueda]
   C --> D[check<br/>mismo enrutador que el visor]
   D --> E[build<br/>un solo HTML]
   E --> F[Chrome sin interfaz<br/>estado + captura]
 ```
 
 - **Enrutado.** Es un A* sobre la cuadrícula, con estado (punto, dirección).
-  - Cada paso cuesta 1; los giros y los cruces solo deshacen empates, así que cada ruta es la más corta posible en el hueco que dejan las anteriores.
+  - Cada paso cuesta 1 y se suman penalizaciones por girar, por cruzar otra flecha y por girar pegado a un nodo; ir junto a una flecha paralela descuenta. Varias pasadas rehacen las rutas hasta que el total no baja.
   - Se prohíbe compartir tramos y en los cruces solo se sigue recto: ahí está el puente.
   - El mismo [`router.mjs`](isoflow/lib/router.mjs) se ejecuta en Node (`check`) y dentro de la página, así que lo que aprueba la comprobación es exactamente lo que se ve.
-- **Visor.** Son siete módulos (`runtime/01…07`) que la build ensambla con la especificación en un único HTML con Three.js r128.
+- **Colocación.** [`arrange.mjs`](isoflow/lib/arrange.mjs) prueba intercambios y desplazamientos de nodos y zonas, enruta cada candidata y se queda con la que da las flechas más limpias. Lo usan `place`, `arrange` y el botón **Ordenar** del visor, así que los tres dan el mismo resultado.
+- **Visor.** Son ocho módulos (`runtime/01…08`) que la build ensambla con la especificación en un único HTML con Three.js r128.
 - **Comprobación.** Avisa de nodos demasiado juntos, flechas sin carril propio, demasiados cruces y zonas que se pisan, cada aviso con un código y su arreglo ([`repair.md`](isoflow/references/repair.md)).
 
 | Orden | Para qué |
 |---|---|
 | `validate <spec>` | Errores de forma y de referencias, con la ruta JSON de cada uno |
-| `place <spec> --write` | Coloca los nodos sin posición y guarda las coordenadas |
+| `place <spec> --write` | Coloca los nodos sin posición, buscando la disposición con menos cruces, y guarda las coordenadas |
+| `arrange <spec> --write` | Reordena un diagrama ya colocado para que las flechas se crucen menos (`--scratch` recoloca todo; respeta `"lock": true`) |
 | `check <spec>` | Rutas, puentes, tramos compartidos y solapes |
 | `build <spec> <out.html>` | Genera la página (`--inline-three` para usarla sin conexión) |
 | `finalize <spec> <out.html>` | Todo lo anterior, más la prueba en navegador y la captura (`--png`) |
@@ -159,13 +162,13 @@ Three.js (MIT) y la fuente Nunito (OFL) conservan sus licencias: consulta [`THIR
 
 The diagram has:
 - sources, gray process boxes and database cylinders colored by tier, grouped in dashed zones;
-- orthogonal arrows that take the shortest free path, never share a segment and jump with a bridge at crossings;
+- orthogonal arrows with rounded bends that enter and leave every node straight, run bundled in adjacent lanes, go around each other rather than cross (with a bridge when a detour would be too long) and never share a segment;
 - animated streaks that show the direction of flow.
 
-Readers can drag nodes, anchor and bend arrows, undo, and save named layouts.
+Readers can drag and resize nodes, double-click one to read its description, anchor and bend arrows, undo, press **Tidy up** to get a proposed rearrangement with fewer crossings (apply or discard it; locked boxes stay put), and save named layouts; a layout marked as default opens with the page and saves every change automatically.
 
 It ships as a [Claude Code](https://claude.com/claude-code) skill, `isoflow/`, with a dependency-free Node CLI:
-- `validate`, `place`, `check`, `build` and `finalize`;
+- `validate`, `place`, `arrange`, `check`, `build` and `finalize`;
 - `finalize` also opens the page in headless Chrome to verify it and take a screenshot.
 
 UI strings are available in Spanish and English (`meta.lang`).

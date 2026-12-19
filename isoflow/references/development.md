@@ -3,17 +3,18 @@
 ```
 isoflow/
 ├─ SKILL.md                  instrucciones para el agente
-├─ bin/isoflow.mjs           CLI (validate, place, check, build, finalize, shot, demo, doctor)
+├─ bin/isoflow.mjs           CLI (validate, place, arrange, check, build, finalize, shot, demo, doctor)
 ├─ lib/
 │  ├─ model.mjs              ┐ compartidos con el navegador: puros, sin imports ni DOM;
-│  ├─ router.mjs             ┘ la build los inyecta como `Model` y `Router`
+│  ├─ router.mjs             │ la build los inyecta como `Model`, `Router` y `Arrange`
+│  ├─ arrange.mjs            ┘ colocación por capas y búsqueda de la disposición más limpia
 │  ├─ spec.mjs               validación y normalización de la especificación
-│  ├─ autolayout.mjs         colocación por capas
+│  ├─ autolayout.mjs         `place` y `rearrange` para la CLI (envoltorio de arrange.mjs)
 │  ├─ check.mjs              análisis sin navegador (usa router.mjs)
 │  ├─ build.mjs              ensamblado del HTML
 │  ├─ browser.mjs            Chrome/Edge sin interfaz: estado + captura
 │  └─ i18n.mjs               textos de la interfaz (es, en)
-├─ runtime/01…07-*.js        visor, por orden: arranque, escena, rutas, vista, edición, diseños, bucle
+├─ runtime/01…08-*.js        visor, por orden: arranque, escena, rutas, vista, edición, diseños, ordenar, bucle
 ├─ assets/template.html      HTML con marcadores {{…}} y {{t.clave}}
 ├─ assets/style.css
 ├─ assets/vendor/three.r128.min.js   para --inline-three y para la prueba en navegador
@@ -26,7 +27,7 @@ isoflow/
 
 `build.mjs` concatena, dentro de una sola IIFE:
 1. `const SPEC` (la especificación normalizada) y `const TXT` (los textos del idioma);
-2. `model.mjs` y `router.mjs`, cada uno envuelto como `const Model = (() => {…; return {exports}})()`;
+2. `model.mjs`, `router.mjs` y `arrange.mjs`, cada uno envuelto como `const Model = (() => {…; return {exports}})()`;
 3. los archivos de `runtime/`, por orden alfabético.
 
 Los fragmentos de `runtime/` comparten ámbito: lo que declara uno lo ven los siguientes.
@@ -34,7 +35,17 @@ Los fragmentos de `runtime/` comparten ámbito: lo que declara uno lo ven los si
 ## Reglas al cambiar cosas
 
 - **El enrutado vive solo en `lib/router.mjs`.** Así `check` (Node) y el visor dan exactamente las mismas rutas. No dupliques lógica de rutas en `runtime/`.
-- **`model.mjs` y `router.mjs` no pueden tener `import`**: la build los rechaza. Si necesitas algo nuevo en los dos lados, ponlo en `model.mjs`.
+  - Los pesos están en `COST` (cruce, giro, zona de entrada, mazo, rótulo) y `OFF_COST`; la tabla de `references/spec.md` los explica. Al cambiarlos, mira las dos capturas de ejemplo: los números de `check` (puentes, giros) no dicen si queda bonito.
+  - `routeAll(nodes, edges, { passes, soft })`: `passes: 0` es la pasada rápida que usa el visor mientras se arrastra; `soft` son los rectángulos de los nombres de zona (`Model.zoneLabelBoxes`).
+  - El visor solo dibuja: `runtime/03-routes.js` convierte cada ruta en una cinta con arcos (radio 0,5, más 1 por cada carril hacia fuera en un mazo) y puentes.
+- **La colocación vive solo en `lib/arrange.mjs`.** `place`, `arrange` (CLI) y el botón **Ordenar** (`runtime/07-tidy.js`) llaman al mismo código.
+  - Como no puede importar nada, recibe lo que necesita en `deps` (`{ ...Router, ...Model }`).
+  - `arrangeSteps` es un generador: cede cada pocas evaluaciones (`{evals, max}`) para que el visor muestre el avance y pueda cancelar; `arrange` lo recorre de un tirón.
+  - Cada candidata se puntúa con `measure`: enruta (pasada rápida) y suma según `WEIGHTS` cruces, giros pegados, giros, rodeo (lo que una ruta excede de la distancia en L), longitud, choques con zonas y lo que se ha movido cada nodo. El veredicto final usa el enrutado completo.
+  - `LIMITS`: `maxEvals` acota el tiempo, `reach` cuánto puede alejarse un nodo de su sitio en el modo suave, `comfort` la separación que no se reduce.
+  - Opciones: `locked` (ids que no se mueven, además de los `lock` y de los extremos de flechas con `via`), `start` (posiciones de partida para «desde cero»), `always` (devuelve el resultado aunque no mejore).
+  - Al cambiar pesos, mira capturas del resultado: una disposición con 0 cruces puede ser peor si aprieta los nodos o da rodeos.
+- **`model.mjs`, `router.mjs` y `arrange.mjs` no pueden tener `import`**: la build los rechaza. Si necesitas algo nuevo en los dos lados, ponlo en `model.mjs`.
 - **Para un texto nuevo de la interfaz**, añade la clave en todos los idiomas de `i18n.mjs`. En la plantilla va como `{{t.clave}}` y en el visor como `TXT.clave`. Una clave que falta hace fallar la build.
 - **Para un idioma nuevo**, copia un bloque de `i18n.mjs` y añade el código en `lib/spec.mjs` (lista de `meta.lang`) y en el esquema.
 - **Para un tipo de nodo nuevo**, toca cuatro sitios:

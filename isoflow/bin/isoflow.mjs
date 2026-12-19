@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, mkdtem
 import { dirname, join, resolve, basename } from 'node:path';
 import { tmpdir } from 'node:os';
 import { readSpecFile, needsPlacement } from '../lib/spec.mjs';
-import { place, DIRECTIONS } from '../lib/autolayout.mjs';
+import { place, rearrange, DIRECTIONS } from '../lib/autolayout.mjs';
 import { analyze } from '../lib/check.mjs';
 import { buildHtml, ROOT, VERSION } from '../lib/build.mjs';
 import { browserCheck, findBrowser } from '../lib/browser.mjs';
@@ -15,8 +15,11 @@ Uso: node bin/isoflow.mjs <orden> [argumentos] [opciones]
 
 Órdenes
   validate <spec.json>                 Valida la especificación.
-  place    <spec.json> [--write]       Coloca los nodos sin x/z (--direction z-|z+|x+|x-, por defecto z-).
-                                       Con --write guarda las coordenadas en el archivo.
+  place    <spec.json> [--write]       Coloca los nodos sin x/z (--direction z-|z+|x+|x-, por defecto z-) y busca
+                                       la disposición con las flechas más limpias. --write guarda las coordenadas.
+  arrange  <spec.json> [--write]       Reordena un diagrama ya colocado para que las flechas se crucen menos: mueve
+                                       poco cada nodo y no toca los que tienen "lock": true. --scratch recoloca
+                                       desde cero todo lo no bloqueado (--direction). --write guarda el resultado.
   check    <spec.json>                 Enruta como el visor y revisa separación, cruces y zonas.
   build    <spec.json> <out.html>      Genera el HTML (--inline-three para que funcione sin red).
   finalize <spec.json> <out.html>      validate + place + check + build + prueba en navegador.
@@ -64,7 +67,7 @@ function placeIfNeeded(r) {
 }
 function printCheck(c) {
   const s = c.summary;
-  say(`${c.ok ? '✓' : '✗'} rutas ${s.routed}/${s.edges} · puentes ${s.bridges} · tramos compartidos ${s.shared} · sin ruta ${s.unrouted} · extensión x ${s.extent.x.join('..')} z ${s.extent.z.join('..')}`);
+  say(`${c.ok ? '✓' : '✗'} rutas ${s.routed}/${s.edges} · puentes ${s.bridges} · giros ${s.bends} · giros pegados a un nodo ${s.tight} · tramos compartidos ${s.shared} · sin ruta ${s.unrouted} · extensión x ${s.extent.x.join('..')} z ${s.extent.z.join('..')}`);
   for (const i of c.issues) say(`  ${i.level === 'error' ? '✗' : '!'} [${i.code}] ${i.msg}`);
 }
 // JSON con listas cortas en una sola línea (más fácil de editar a mano)
@@ -97,6 +100,24 @@ switch (cmd) {
     out({ ok: true, placed: ids, coords, written: !!(flags.write && ids.length) });
     say(ids.length ? `✓ colocados ${ids.length} nodos${flags.write ? ' y guardados en ' + a1 : ' (usa --write para guardarlos)'}` : '✓ todos los nodos ya tenían coordenadas');
     if (!flags.write) for (const id of ids) say(`  ${id}: x ${coords[id][0]}, z ${coords[id][1]}`);
+    break;
+  }
+  case 'arrange': {
+    const r = loadValid(a1); placeIfNeeded(r);
+    const res = rearrange(r.spec, { scratch: !!flags.scratch, direction: flags.direction });
+    const coords = Object.fromEntries(r.spec.nodes.map(n => [n.id, [n.x, n.z]]));
+    const write = !!flags.write && res.improved;
+    if (write) {
+      for (const n of r.raw.nodes) { const p = coords[n.id]; n.x = p[0]; n.z = p[1]; }
+      writeFileSync(a1, pretty(r.raw) + '\n');
+    }
+    out({ ok: true, ...res, coords, written: write });
+    const f = m => `cruces ${m.bridges} · giros ${m.bends} · giros pegados a un nodo ${m.tight} · longitud ${m.length}`;
+    say(`  antes:   ${f(res.before)}`);
+    if (!res.improved) { say('✓ no hay una disposición más limpia: no se cambia nada'); break; }
+    say(`  después: ${f(res.after)}`);
+    say(`✓ ${res.moved.length} nodos movidos${write ? ' y guardados en ' + a1 : ' (usa --write para guardarlos)'}`);
+    if (!flags.write) for (const id of res.moved) say(`  ${id}: x ${coords[id][0]}, z ${coords[id][1]}`);
     break;
   }
   case 'check': {

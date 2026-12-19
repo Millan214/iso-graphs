@@ -4,26 +4,56 @@
 
 - La cámara es ortográfica, con vista isométrica fija; no se puede orbitar.
 - Arrastrar el fondo desplaza el mapa; la rueda o el pellizco acercan hacia el puntero.
-- Los botones son **Isométrica**, **Superior** (vista cenital con la misma orientación) y **Restablecer** (encuadra todo el diagrama).
+- Junto al menú, siempre visible, el conmutador **Superior** cambia entre la vista isométrica y la cenital (pulsado = cenital). La vista cenital gira la cámara 45°: la cuadrícula queda recta en pantalla y los nombres de zona y el texto de las fuentes se leen en horizontal. Si el diagrama estaba encuadrado entero, la otra vista también lo encuadra; si se había desplazado o acercado, gira sobre el centro de la pantalla.
+- El resto de botones están en el menú (☰, arriba a la derecha): **Restablecer** (vuelve a la vista isométrica y encuadra todo el diagrama), **Deshacer**, **Ordenar**, **Diseño original** y **Diseños**. Una acción cierra el menú, salvo Deshacer; Escape o un clic fuera también lo cierran.
 - Con el foco en la escena, las flechas del teclado desplazan el mapa y `+`/`-` hacen zoom.
 
 ## Editar
 
-- **Nodo**: arrástralo para moverlo; las rutas se recalculan al momento y la zona lo sigue.
+- **Nodo**: arrástralo para moverlo; las rutas se recalculan al momento y la zona lo sigue. Mientras arrastras se usa un enrutado rápido; al soltar, las flechas se recolocan con el repaso completo (menos cruces, mazos), que es el mismo resultado que da `check`.
   - Haz clic para seleccionarlo y muévelo con las flechas del teclado: una celda por pulsación, tres con Mayús.
   - Las flechas siguen la diagonal de la pantalla.
   - Un nodo nunca se coloca encima de otro.
+- **Margen de colisión**: mientras mueves un nodo (ratón o flechas) o cambias su tamaño se ve el área que reserva, con contorno continuo, y la de los nodos cercanos, discontinua y más tenue cuanto más lejos están. Cada margen es el nodo más 1,5 celdas por lado: dos márgenes pueden tocarse pero no solaparse (la regla de 3 celdas libres de `check`). Si un movimiento se bloquea, el margen del nodo y los de los que estorban se ponen en rojo.
+- **Tamaño de un nodo**: con el nodo seleccionado aparecen asas cuadradas en sus tres esquinas visibles; arrastra una para cambiar el tamaño (el centro no se mueve). También con los botones − / + del panel de detalles.
+  - El medio tamaño va de 1 a 4 celdas por eje; una base de datos es un cilindro y cambia los dos a la vez.
+  - Si el nuevo tamaño dejaría el nodo a menos de 3 celdas de otro, no se aplica. Los anclajes que quedarían fuera del lado se acercan al borde.
+- **Detalles**: doble clic en un nodo (o el botón **Detalles** de la barra inferior, o Intro con el nodo seleccionado) abre un panel a la izquierda con su nombre, tipo, `description`, tono, tamaño, zona, entradas y salidas. Las entradas y salidas son botones que llevan a ese nodo. Con el panel abierto, seleccionar otro nodo lo muestra. Escape o × lo cierran.
+- **Fijar posición**: el botón que hay junto a la posición en el panel de detalles pone un candado al nodo (se ve en su etiqueta). **Ordenar** no mueve los nodos con candado; a mano se siguen pudiendo arrastrar. El candado se guarda con el diseño y sale de la especificación con `"lock": true`.
+- **Menú contextual** (clic derecho, pulsación larga en pantallas táctiles, o la tecla de menú / Mayús+F10 con el foco en la escena):
+  - En el fondo: **Añadir objeto** → Fuente, Proceso o Base de datos. Se crea en ese punto, o en el sitio libre más cercano si no cabe, con tamaño 1, tono `neutral` y un nombre como «Proceso 1»; queda seleccionado.
+  - Sobre un objeto: **Nueva conexión**. Desde ese objeto sale una flecha discontinua que sigue al puntero; suéltala o haz clic sobre otro objeto para crear la conexión (se enruta como las demás). Se puede arrastrar sin soltar desde la opción del menú hasta el destino. Soltar en el fondo, Escape o clic derecho la cancelan; si la conexión ya existe, se selecciona.
+  - Ambas cosas son un paso de deshacer. Los objetos y conexiones añadidos se guardan en el diseño (navegador, diseños con nombre y exportación JSON), no en la especificación: para conservarlos en el `*.isoflow.json`, cópialos a `nodes` y `edges`.
 - **Extremo de una flecha**: el anillo indica que es automático y el disco que está anclado. Arrástralo por el borde del nodo para anclarlo, o hasta otro nodo para reconectar la flecha. Doble clic lo suelta.
 - **Cuerpo de una flecha**: arrastrarlo crea un punto de paso. Los puntos se arrastran, y con doble clic se quitan.
 - **Ruta automática** (en el panel de una flecha seleccionada) quita sus anclajes y puntos de paso.
 - **Deshacer** o Ctrl+Z deshace un cambio; una tanda de pulsaciones de teclado cuenta como un solo cambio.
-- **Diseño original** vuelve a la especificación.
+- **Diseño original** vuelve a la especificación (posiciones, tamaños y candados).
 - Al pasar el ratón por un nodo o una flecha se resaltan sus conexiones y lo demás se atenúa.
+
+## Ordenar (botón «Ordenar»)
+
+Propone otra colocación de los nodos con las flechas más limpias. Es el mismo motor que `isoflow arrange`: prueba intercambios y desplazamientos, enruta cada intento y se queda con el mejor.
+
+- Mientras busca, la barra inferior dice cuántas disposiciones lleva probadas y hay un botón **Cancelar** (o Escape). Unos segundos en un diagrama de 15–20 nodos.
+- Al terminar, la propuesta se ve sobre el diagrama y la barra da el antes y el después: «cruces 2 → 0 · giros 31 → 20 · 12 nodos movidos».
+  - **Aplicar** la deja puesta; es un solo paso de **Deshacer** y se guarda como cualquier otro cambio.
+  - **Descartar** (o Escape, o Deshacer) vuelve a lo que había.
+  - **Probar desde cero** recoloca por capas todo lo que no tenga candado y busca desde ahí. El dibujo puede cambiar mucho; se aplica o se descarta igual.
+  - Seguir editando con la propuesta a la vista (mover un nodo, por ejemplo) la da por aceptada.
+- Por defecto retoca poco: cada nodo se queda a pocas celdas de donde estaba, para que el diagrama siga siendo reconocible.
+- No se mueven los nodos con candado ni los extremos de una flecha con puntos de paso. Los anclajes y los tamaños se conservan.
+- Si no encuentra nada mejor, lo dice y no cambia nada.
 
 ## Diseños guardados (botón «Diseños»)
 
 - **Guardar con nombre**: con un nombre que ya existe, se sobrescribe ese diseño.
 - **Cargar** se puede deshacer; **Borrar** pide confirmación.
+- **★ Predeterminado**: marca un diseño (como mucho uno) para que se abra al cargar la página y para que cada cambio se guarde solo en él, medio segundo después. La cabecera muestra «Autoguardado en «…»» y la hora del último guardado.
+  - Marcarlo lo carga. Volver a pulsar la estrella lo desmarca.
+  - Si se carga otro diseño, se guarda con otro nombre o se importa uno, el autoguardado se pausa (para no sobrescribir el predeterminado) hasta que se vuelva a cargar el predeterminado.
+  - Al abrir la página se carga el predeterminado, salvo que la última vez estuviera abierto otro diseño con nombre; lo que hubiera antes se recupera con Deshacer.
+  - Se marca con `def: true` en el registro y el diseño abierto se recuerda en `<storageKey>-active-v1`.
 - **Copiar JSON**, **Descargar .json** (solo en claude.ai) e **Importar .json** sirven para sacar un diseño de la página o traerlo.
 
 Dónde se guardan los diseños con nombre:
@@ -34,16 +64,18 @@ El estado de trabajo actual se guarda siempre en el navegador (`<storageKey>-lay
 
 El formato de exportación es:
 ```json
-{ "format": "isoflow-layout", "version": 1, "diagram": "<meta.id>", "name": "…", "layout": { "n": { "<id>": [x, z] }, "e": [{ "a", "b", "sp", "tp", "w" }] } }
+{ "format": "isoflow-layout", "version": 1, "diagram": "<meta.id>", "name": "…", "layout": { "n": { "<id>": [x, z, hx, hz, candado] }, "e": [{ "a", "b", "sp", "tp", "w" }], "add": [{ "id", "kind", "label", "tier", "icon" }] } }
 ```
-Al importar también se acepta un objeto `layout` a secas, con `n` y `e`.
+`hx`/`hz` son el medio tamaño de cada nodo y `candado` es 1 si tiene la posición fijada; `add` lista los objetos añadidos desde el menú contextual (su posición va en `n`; un diseño sin `add` no tiene ninguno). Los diseños antiguos, con `[x, z]` o `[x, z, hx, hz]`, se siguen leyendo (con el tamaño y el candado de la especificación). Al importar también se acepta un objeto `layout` a secas, con `n` y `e`.
 
 ## Animación y accesibilidad
 
-- Por cada flecha corren destellos en el sentido del flujo.
+- Las flechas giran con arcos; en un mazo, los arcos son concéntricos. Entran y salen rectas de cada nodo.
+- Por cada flecha corren destellos en el sentido del flujo: aclaran las flechas de color y oscurecen las claras (blancas o casi), para que se vean siempre.
+- Las etiquetas de los nodos y los nombres de las zonas van sobre un fondo oscuro, legibles sobre la cuadrícula, las flechas y los nodos.
 - Con «reducir movimiento» activado en el sistema, desaparecen los destellos y las transiciones de cámara.
 - La interfaz tiene botones de al menos 44 px, foco visible y textos en español o inglés según `meta.lang`.
 
 ## Depuración
 
-`window.isoflow` expone `spec`, `layout()` y `routes` (cada ruta con sus puntos, sus puentes y si comparte tramos). Además, `<body>` publica `data-isoflow="ready|error"`, `data-routes`, `data-bridges`, `data-relaxed` y `data-unrouted`, que son los que lee `finalize`.
+`window.isoflow` expone `spec`, `layout()`, `project(x, z, y)` (punto de la cuadrícula → coordenadas de pantalla, para simular el puntero en pruebas) y `routes` (cada ruta con sus puntos, sus puentes y si comparte tramos). Además, `<body>` publica `data-isoflow="ready|error"`, `data-routes`, `data-bridges`, `data-relaxed`, `data-tight` (extremos que giran pegados a un nodo) y `data-unrouted`, que son los que lee `finalize`.

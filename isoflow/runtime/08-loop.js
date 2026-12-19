@@ -6,7 +6,7 @@ function resize() {
 new ResizeObserver(resize).observe(document.body);
 resize();
 rebuild();
-Object.assign(st, fit(ISO));
+Object.assign(st, fit(VIEWS.iso));
 
 const v3 = new T.Vector3();
 function updLabels() {
@@ -18,7 +18,7 @@ function updLabels() {
 function loop(now) {
   if (anim) {
     const k = Math.min(1, (now - anim.t0) / anim.ms), e = k < .5 ? 2 * k * k : 1 - ((-2 * k + 2) ** 2) / 2;
-    for (const key of ['tx', 'tz', 'zoom', 'el']) st[key] = anim.from[key] + (anim.to[key] - anim.from[key]) * e;
+    for (const key of ['tx', 'tz', 'zoom', 'el', 'az']) st[key] = anim.from[key] + (anim.to[key] - anim.from[key]) * e;
     if (k >= 1) anim = null; dirty = true;
   }
   if (!reduce) flowT.value = now * .0011; // los destellos del flujo redibujan cada fotograma
@@ -33,4 +33,7 @@ const fontsReady = document.fonts && document.fonts.load ? Promise.race([documen
 fontsReady.catch(() => {}).then(() => { makeZoneLabels(); for (const o of srcTops) drawSrcTop(o); });
 
 // acceso para depurar desde la consola
-window.isoflow = { spec: SPEC, layout, get routes() { return routes.map(r => ({ from: r.a.id, to: r.b.id, pts: r.pts, bridges: r.bridges.length, relaxed: r.relaxed })); } };
+// project(x, z, y): punto de la cuadrícula → coordenadas de pantalla (para pruebas que simulan el puntero)
+window.isoflow = { spec: SPEC, layout,
+  project(x, z, y = 0) { applyCam(); const p = new T.Vector3(x, y, z).project(cam), b = renderer.domElement.getBoundingClientRect(); return { x: b.left + (p.x + 1) / 2 * b.width, y: b.top + (1 - p.y) / 2 * b.height }; },
+  get routes() { return routes.map(r => ({ from: r.a.id, to: r.b.id, pts: r.pts, bridges: r.bridges.length, bends: r.bends, tight: r.tight, relaxed: r.relaxed })); } };

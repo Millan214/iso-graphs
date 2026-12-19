@@ -27,6 +27,8 @@ El esquema completo está en `schemas/isoflow.schema.json`. Aquí van el sentido
 | `process` | Caja gris con un motor dibujado encima | Lo que transforma o mueve datos: ingesta, limpieza, promoción, agregados |
 | `database` | Cilindro clásico con anillos, del color de su `tier` | Tablas, almacenes, colas internas, cuarentena |
 
+- `description` (opcional) dice qué es o qué hace el nodo en 1–4 frases; aparece en el panel de detalles al hacer doble clic en él. Ponla cuando el usuario explique los pasos: es lo que lee quien abre el diagrama.
+- `lock` (opcional, `true`) fija el nodo en su `x`/`z`: ni `arrange` ni el botón **Ordenar** del visor lo mueven (quien abre la página puede arrastrarlo a mano y quitar el candado en el panel de detalles). Úsalo cuando el usuario quiera una pieza en un sitio concreto; sin `x`/`z` no fija nada.
 - `label` flota sobre el nodo en el color de su tono. Escríbelo como lo escribe el usuario (nombres de tabla tal cual, `snake_case` incluido).
 - `size` es el medio tamaño en celdas. Usa `[2, 1]` para un proceso que recibe muchas flechas (más puertos) y `2` para una base de datos destacada, como la cuarentena.
 - `tier` elige el tono. De serie hay `neutral`, `bronze`, `silver`, `gold` y `quarantine`; añade los tuyos en `palette`. Los procesos y las fuentes suelen quedarse en `neutral`.
@@ -43,6 +45,22 @@ El esquema completo está en `schemas/isoflow.schema.json`. Aquí van el sentido
   - `offset` es la posición a lo largo de ese lado, de `-size` a `+size`.
   - `via` lista puntos de paso, en orden.
 - Las rutas fijadas así se enrutan antes que las automáticas.
+- Sin anclaje, una flecha sale y llega por el centro de un lado siempre que haya hueco. Se descentra si el centro está ocupado por otra flecha o si, por una o dos celdas de desalineación, puede ir completamente recta en vez de hacer un escalón.
+
+### Cómo decide el enrutador
+
+Cada flecha busca el camino más barato, donde cada celda cuesta 1 y además:
+
+| Preferencia | Coste | Efecto |
+|---|---|---|
+| Cruzar otra flecha | 20 | Rodea si el rodeo mide menos de unas 20 celdas; si no, cruza con un puente |
+| Girar o pasar de lado por el anillo de celdas que rodea a un nodo | 3 por celda (un giro pegado al nodo sale por más de 6) | Las flechas entran y salen rectas y giran, como pronto, en la segunda celda; nadie pasa rozando un nodo |
+| Cada giro | 0,8 | Menos escalones; una recta descentrada gana a un escalón centrado |
+| Cada celda que un extremo se aparta del centro del lado | 1,6 | Centro primero, luego los puertos de al lado |
+| Pasar por encima del nombre de una zona | 1,5 por celda | Los rótulos quedan libres |
+| Ir pegada a un tramo paralelo ya trazado | −0,15 por celda | Mazos: carriles contiguos que giran juntos, con arcos concéntricos |
+
+Después de trazarlas una a una, se repasa: cada flecha se quita y se vuelve a trazar con las demás puestas, las dos de cada cruce se reintentan en los dos órdenes, y todo se repite con tres órdenes de partida; queda el conjunto de menor coste. Ninguna regla es absoluta salvo dos: no se comparten tramos y no se atraviesan nodos.
 
 ## Zonas
 

@@ -19,17 +19,32 @@ body{background:var(--bg);color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-s
 #stage canvas{display:block}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #labels.tiny{display:none}
-.lb{position:absolute;left:0;top:0;white-space:nowrap;font-weight:700;font-size:var(--fs,13px);text-shadow:0 1px 2px #000,0 0 6px #121212,0 0 10px #121212;transition:opacity .15s}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;font-weight:700;font-size:var(--fs,13px);line-height:1.25;padding:.12em .55em .16em;border-radius:7px;background:rgba(10,10,12,.86);border:1px solid color-mix(in srgb,currentColor 38%,transparent);box-shadow:0 2px 8px #0009;transition:opacity .15s}
 .lb.off{opacity:.22}
 header{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-start;justify-content:space-between;padding:14px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));pointer-events:none}
 h1{font-size:clamp(22px,3vw,32px);line-height:1.05;margin:0;font-weight:800}
 header p{margin:4px 0 0;color:var(--dim);font-size:14px}
-nav{display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto}
-nav .sep{width:1px;background:#3a3a40;margin:6px 2px}
+nav{position:relative;pointer-events:auto;display:flex;gap:8px}
+.view{gap:7px}
+.view svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;flex:none}
+@media (max-width:480px){.view{width:48px;padding:0}.view span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+.ham{width:48px;padding:0}
+.ham span,.ham span::before,.ham span::after{display:block;width:20px;height:2.5px;border-radius:2px;background:currentColor;position:relative;transition:transform .18s,opacity .18s}
+.ham span::before,.ham span::after{content:'';position:absolute;left:0}
+.ham span::before{top:-7px}.ham span::after{top:7px}
+.ham[aria-expanded=true] span{background:transparent}
+.ham[aria-expanded=true] span::before{transform:translateY(7px) rotate(45deg)}
+.ham[aria-expanded=true] span::after{transform:translateY(-7px) rotate(-45deg)}
+#menu{position:absolute;right:0;top:calc(100% + 8px);display:flex;flex-direction:column;gap:6px;width:max-content;min-width:220px;max-width:calc(100vw - 32px);padding:8px;background:#1a1a1d;border:1.5px solid #3a3a40;border-radius:14px;box-shadow:0 12px 40px #000a;z-index:5}
+#menu button{justify-content:flex-start;width:100%}
+#menu .sep{height:1px;background:#3a3a40;margin:2px 4px}
+.auto{margin:6px 0 0;font-size:13px;font-weight:700;color:#f2c14e;display:flex;align-items:center;gap:6px}
+.auto::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.auto.paused{color:var(--dim)}
 button,.btn{font:700 15px Nunito,system-ui,sans-serif;color:var(--ink);background:#1d1d20;border:1.5px solid #3a3a40;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 button:hover,.btn:hover{border-color:#7a7a82}
 .btn:focus-within{outline:2px solid #ff7f7f;outline-offset:2px}
-#lay{position:fixed;right:max(16px,env(safe-area-inset-right));top:120px;width:min(400px,calc(100% - 32px));max-height:calc(100% - 200px);overflow:auto;background:#1a1a1d;border:1.5px solid #3a3a40;border-radius:14px;padding:12px 14px 14px;box-shadow:0 12px 40px #000a}
+#lay{position:fixed;z-index:3;right:max(16px,env(safe-area-inset-right));top:120px;width:min(400px,calc(100% - 32px));max-height:calc(100% - 200px);overflow:auto;background:#1a1a1d;border:1.5px solid #3a3a40;border-radius:14px;padding:12px 14px 14px;box-shadow:0 12px 40px #000a}
 #lay[hidden]{display:none}
 .lh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:17px;font-weight:800}
 .lh button{font-size:22px;padding:0 12px}
@@ -43,6 +58,9 @@ button:hover,.btn:hover{border-color:#7a7a82}
 #layList .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #layList .nm span{color:var(--dim);font-size:13px}
 #layList button{padding:0 11px}
+#layList .star{font-size:20px;width:44px;padding:0;color:var(--dim)}
+#layList .star[aria-pressed=true]{background:#2a2410;color:#f2c14e;border-color:#f2c14e}
+#layList .tag{color:#f2c14e;font-weight:700}
 #layList .empty{color:var(--dim);font-size:14px}
 .lrow{display:flex;flex-wrap:wrap;gap:8px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -50,11 +68,47 @@ button:disabled{opacity:.4;cursor:default;border-color:#3a3a40}
 button[aria-pressed=true]{background:#e8e8e8;color:#121212;border-color:#e8e8e8}
 button:focus-visible{outline:2px solid #ff7f7f;outline-offset:2px}
 footer{position:fixed;left:0;right:0;bottom:0;padding:10px 16px 14px;color:var(--dim);font-size:13px;pointer-events:none;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px}
-#edit{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 32px);padding:8px 8px 8px 16px;background:#1d1d20;border:1.5px solid #3a3a40;border-radius:12px;font-weight:700;font-size:15px}
+#edit{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:min(760px,calc(100% - 32px));padding:8px 8px 8px 16px;background:#1d1d20;border:1.5px solid #3a3a40;border-radius:12px;font-weight:700;font-size:15px}
 #edit[hidden]{display:none}
+#tidy{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:min(820px,calc(100% - 32px));padding:8px 8px 8px 16px;background:#1d1d20;border:1.5px solid #f2c14e;border-radius:12px;font-weight:700;font-size:15px;box-shadow:0 12px 40px #000a}
+#tidy #tidyTxt{flex:1 1 240px}
+#tidy button{flex:none}
+#tidyApply{background:#e8e8e8;color:#121212;border-color:#e8e8e8}
+#busy{position:fixed;inset:0;z-index:6;cursor:progress}
+#ctx{position:fixed;z-index:8;touch-action:none;display:flex;flex-direction:column;gap:4px;min-width:200px;padding:6px;background:#1a1a1d;border:1.5px solid #3a3a40;border-radius:12px;box-shadow:0 12px 40px #000a}
+#ctx .ch{color:var(--dim);font-size:13px;font-weight:700;padding:4px 10px 2px}
+#ctx button{justify-content:flex-start;gap:10px;width:100%;min-height:40px;border-color:transparent;background:transparent}
+#ctx button:hover,#ctx button:focus-visible{background:#26262a;border-color:#3a3a40}
+#ctx .ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.lb.bare{display:none}
+.lb.bare.locked{display:block}
+.lb.bare.locked::after{margin-left:0}
+.lb.locked::after{content:'';display:inline-block;width:.8em;height:.8em;margin-left:.4em;vertical-align:-.06em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z'/%3E%3C/svg%3E") center/contain no-repeat}
+#edit #editTxt{flex:1 1 260px}
+#edit button{flex:none}
+@media (min-width:900px){body.info-open #edit{left:calc(50% + 190px);max-width:min(760px,calc(100% - 420px))}}
+#info{position:fixed;z-index:3;left:max(16px,env(safe-area-inset-left));top:110px;bottom:56px;width:min(360px,calc(100% - 32px));overflow:auto;background:#17171a;border:1.5px solid #3a3a40;border-radius:14px;padding:12px 14px 16px 16px;box-shadow:0 12px 40px #000a}
+#info:focus{outline:none}
+#info:focus-visible{outline:2px solid #ff7f7f;outline-offset:2px}
+.ih{display:flex;align-items:flex-start;gap:10px}
+.ih button{font-size:22px;padding:0 12px;flex:none}
+.sw{width:14px;height:14px;border-radius:4px;margin-top:15px;flex:none}
+#infoName{flex:1;font-size:21px;line-height:1.25;margin:8px 0 0;overflow-wrap:anywhere}
+.kind{color:var(--dim);font-size:14px;margin:4px 0 12px}
+#infoDesc{margin:0 0 16px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+#infoDesc.none{color:var(--dim);font-style:italic}
+#infoDl{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;margin:0;font-size:14px;align-items:center}
+#infoDl dt{color:var(--dim)}
+#infoDl dd{margin:0}
+.links{display:flex;flex-wrap:wrap;gap:6px}
+.links button{font-size:14px;padding:0 10px}
+.step{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.step button{width:44px;padding:0;font-size:20px}
+.step output{min-width:2ch;text-align:center;font-weight:800}
+.step span{color:var(--dim);margin-right:2px}
 #err{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--dim)}
 #err[hidden]{display:none}
-@media (prefers-reduced-motion:reduce){.lb{transition:none}}
+@media (prefers-reduced-motion:reduce){.lb,.ham span,.ham span::before,.ham span::after{transition:none}}
 
 :root{--bg:#121212}
 </style>
@@ -66,28 +120,43 @@ footer{position:fixed;left:0;right:0;bottom:0;padding:10px 16px 14px;color:var(-
   <div>
     <h1>Flujo de datos medallion</h1>
     <p>Fuentes → ingesta → bronze → silver → gold, con cuarentena</p>
+    <p id="autoTag" class="auto" role="status" hidden></p>
   </div>
   <nav>
-    <button id="bIso" type="button" aria-pressed="true">Isométrica</button>
-    <button id="bTop" type="button" aria-pressed="false">Superior</button>
-    <button id="bReset" type="button">Restablecer</button>
-    <span class="sep" aria-hidden="true"></span>
-    <button id="bUndo" type="button" disabled>Deshacer</button>
-    <button id="bOrig" type="button">Diseño original</button>
-    <button id="bLay" type="button" aria-expanded="false" aria-controls="lay">Diseños</button>
+    <button id="bView" class="view" type="button" aria-pressed="false" title="Cambiar entre la vista isométrica y la superior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></svg><span>Superior</span></button>
+    <button id="bMenu" class="ham" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menú" title="Menú"><span aria-hidden="true"></span></button>
+    <div id="menu" hidden>
+      <button id="bReset" type="button">Restablecer</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button id="bUndo" type="button" disabled>Deshacer</button>
+      <button id="bTidy" type="button">Ordenar</button>
+      <button id="bOrig" type="button">Diseño original</button>
+      <button id="bLay" type="button" aria-expanded="false" aria-controls="lay">Diseños</button>
+    </div>
   </nav>
 </header>
 <section id="lay" hidden aria-label="Diseños guardados">
   <div class="lh"><span>Diseños guardados</span><button id="layX" type="button" aria-label="Cerrar">×</button></div>
   <form id="layForm"><label class="sr" for="layName">Nombre del diseño</label><input id="layName" maxlength="60" placeholder="Nombre del diseño" autocomplete="off"><button id="laySave" type="submit">Guardar</button></form>
   <p id="layWhere" class="note">Se guardan en este navegador.</p>
+  <p class="note">Marca un diseño con ★ para que se abra al cargar la página y guarde solo cada cambio.</p>
   <ul id="layList"></ul>
   <div class="lrow"><button id="layDl" type="button" hidden>Descargar .json</button><button id="layCopy" type="button">Copiar JSON</button><label class="btn" for="layFile">Importar .json<input id="layFile" class="sr" type="file" accept=".json,application/json"></label></div>
   <p id="layMsg" class="note" role="status"></p>
 </section>
-<div id="edit" hidden><span id="editTxt"></span><button id="bAuto" type="button">Ruta automática</button></div>
+<aside id="info" hidden aria-labelledby="infoName" tabindex="-1">
+  <div class="ih"><span id="infoSw" class="sw" aria-hidden="true"></span><h2 id="infoName"></h2><button id="infoX" type="button" aria-label="Cerrar">×</button></div>
+  <p id="infoKind" class="kind"></p>
+  <p id="infoDesc"></p>
+  <dl id="infoDl"></dl>
+  <p id="infoMsg" class="note" role="status"></p>
+</aside>
+<div id="edit" hidden><span id="editTxt"></span><button id="bInfo" type="button" hidden>Detalles</button><button id="bAuto" type="button">Ruta automática</button></div>
+<div id="ctx" role="menu" hidden></div>
+<div id="busy" hidden></div>
+<div id="tidy" hidden role="status"><span id="tidyTxt"></span><button id="tidyApply" type="button">Aplicar</button><button id="tidyDiscard" type="button">Descartar</button><button id="tidyScratch" type="button">Probar desde cero</button><button id="tidyClose" type="button">Cerrar</button><button id="tidyCancel" type="button">Cancelar</button></div>
 <footer>
-  <span>Arrastra un nodo para moverlo (o selecciónalo y usa las flechas del teclado), el extremo de una flecha para anclarlo y su línea para desviarla · doble clic suelta un punto · Ctrl+Z deshace</span>
+  <span>Arrastra un nodo para moverlo y sus esquinas para cambiar su tamaño · doble clic en un nodo muestra sus detalles · arrastra el extremo de una flecha para anclarlo y su línea para desviarla · doble clic suelta un punto · clic derecho añade objetos y conexiones · Ctrl+Z deshace</span>
   <span id="stats"></span>
 </footer>
 <div id="err" hidden>No se pudo iniciar la escena 3D (WebGL o Three.js no disponible).</div>
@@ -96,8 +165,8 @@ footer{position:fixed;left:0;right:0;bottom:0;padding:10px 16px 14px;color:var(-
 <script>
 (function(){
 'use strict';
-const SPEC = {"meta":{"id":"medallion","lang":"es","title":"Flujo de datos isométrico","heading":"Flujo de datos medallion","subtitle":"Fuentes → ingesta → bronze → silver → gold, con cuarentena","description":"Editor interactivo en 3D isométrico de un flujo de datos medallion: fuentes API y Excel, ingesta, bases de datos bronze, silver y gold, procesos de promoción y una zona de cuarentena. Se pueden arrastrar los nodos, anclar los extremos de las flechas y desviar las líneas; las rutas se recalculan con giros de 90 grados y puentes en los cruces, y unos destellos animados marcan el sentido del flujo. Los diseños se guardan con nombre o se exportan como JSON.","storageKey":"flujo-iso"},"palette":{"neutral":"#e6e6e6","bronze":"#d0700f","silver":"#b59f95","gold":"#e58be8","quarantine":"#ff7f7f"},"bg":"#121212","nodes":[{"id":"gp","kind":"source","label":"GET prices","name":"","tier":"neutral","hx":1,"hz":1,"x":10,"z":23,"icon":"API"},{"id":"gq","kind":"source","label":"GET products","name":"","tier":"neutral","hx":1,"hz":1,"x":15,"z":23,"icon":"API"},{"id":"xl","kind":"source","label":"stores.xlsx","name":"","tier":"neutral","hx":1,"hz":1,"x":26,"z":12,"icon":"XLSX"},{"id":"api","kind":"process","label":"get api data","name":"","tier":"neutral","hx":2,"hz":1,"x":12,"z":14},{"id":"xls","kind":"process","label":"get excel data","name":"","tier":"neutral","hx":1,"hz":1,"x":19,"z":12},{"id":"bpr","kind":"database","label":"bronze_products","name":"","tier":"bronze","hx":1,"hz":1,"x":-3,"z":17},{"id":"bpc","kind":"database","label":"bronze_prices","name":"","tier":"bronze","hx":1,"hz":1,"x":-3,"z":11},{"id":"bst","kind":"database","label":"bronze_stores","name":"","tier":"bronze","hx":1,"hz":1,"x":2,"z":14},{"id":"ps","kind":"process","label":"promote to silver","name":"","tier":"neutral","hx":1,"hz":1,"x":0,"z":0},{"id":"spr","kind":"database","label":"silver_products","name":"","tier":"silver","hx":1,"hz":1,"x":-17,"z":3},{"id":"spc","kind":"database","label":"silver_prices","name":"","tier":"silver","hx":1,"hz":1,"x":-17,"z":-3},{"id":"sst","kind":"database","label":"silver_stores","name":"","tier":"silver","hx":1,"hz":1,"x":-12,"z":0},{"id":"pg","kind":"process","label":"promote to gold","name":"","tier":"neutral","hx":1,"hz":1,"x":-14,"z":-14},{"id":"gav","kind":"database","label":"gold_product_prices_avg","name":"","tier":"gold","hx":1,"hz":1,"x":-30,"z":-11},{"id":"gst","kind":"database","label":"gold_stores","name":"","tier":"gold","hx":1,"hz":1,"x":-27,"z":-17},{"id":"q","kind":"database","label":"","name":"quarantine","tier":"quarantine","hx":2,"hz":2,"x":17,"z":-6}],"edges":[{"a":"gp","b":"api","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"gq","b":"api","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"xl","b":"xls","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"api","b":"bpr","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"api","b":"bpc","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"xls","b":"bst","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"api","b":"q","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"xls","b":"q","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"bpr","b":"ps","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"bpc","b":"ps","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"bst","b":"ps","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ps","b":"spr","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ps","b":"spc","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ps","b":"sst","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ps","b":"q","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"spr","b":"pg","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"spc","b":"pg","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"sst","b":"pg","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"pg","b":"gav","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"pg","b":"gst","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"pg","b":"q","tier":null,"sp":null,"tp":null,"wps":[]}],"zones":[{"label":"bronze","tier":"bronze","members":["bpr","bpc","bst"],"pad":2},{"label":"silver","tier":"silver","members":["spr","spc","sst"],"pad":2},{"label":"gold","tier":"gold","members":["gav","gst"],"pad":2},{"label":"quarantine","tier":"quarantine","members":["q"],"pad":3.5},{"label":"","tier":"neutral","members":["api","xls"],"pad":2},{"label":"","tier":"neutral","members":["ps"],"pad":2.5},{"label":"","tier":"neutral","members":["pg"],"pad":2.5}]};
-const TXT = {"stageLabel":"Diagrama de flujo de datos isométrico editable. Arrastra el fondo para desplazar, la rueda para zoom, y los nodos o flechas para editarlos.","iso":"Isométrica","top":"Superior","reset":"Restablecer","undo":"Deshacer","original":"Diseño original","layouts":"Diseños","layoutsTitle":"Diseños guardados","close":"Cerrar","layoutName":"Nombre del diseño","save":"Guardar","whereLocal":"Se guardan en este navegador.","whereAccount":"Se guardan en tu cuenta; solo tú los ves.","whereFallback":"Tu cuenta no está disponible ahora: se guardan en este navegador.","download":"Descargar .json","copy":"Copiar JSON","import":"Importar .json","autoRoute":"Ruta automática","footer":"Arrastra un nodo para moverlo (o selecciónalo y usa las flechas del teclado), el extremo de una flecha para anclarlo y su línea para desviarla · doble clic suelta un punto · Ctrl+Z deshace","error":"No se pudo iniciar la escena 3D (WebGL o Three.js no disponible).","routes":"rutas","bridges":"puentes","relaxed":"sin hueco libre","unrouted":"sin ruta","nodeHint":"flechas del teclado para moverlo (Mayús: ×3)","empty":"Aún no hay diseños guardados.","load":"Cargar","del":"Borrar","sure":"¿Seguro?","loaded":"Cargado: ","deleted":"Borrado: ","delFail":"No se pudo borrar","nameNeeded":"Escribe un nombre para el diseño.","saved":"Guardado: ","updated":"Actualizado: ","quota":"No queda espacio para más diseños: borra alguno.","saveFail":"No se pudo guardar","localFail":"No se pudo guardar en este navegador.","noClip":"Este navegador no deja copiar.","copied":"JSON copiado al portapapeles.","copyFail":"No se pudo copiar.","fileSaved":"Archivo guardado.","dlCancel":"Descarga cancelada.","dlRate":"Espera un momento y vuelve a intentarlo.","dlUnavail":"Aquí no se pueden descargar archivos; usa «Copiar JSON».","badFile":"El archivo no es un diseño de este diagrama.","imported":"Importado: {name} (guárdalo si quieres conservarlo).","readFail":"No se pudo leer el archivo JSON.","loading":"Cargando diseños…","slow":"Todavía no se pueden leer tus diseños.","defaultName":"diseño"};
+const SPEC = {"meta":{"id":"medallion","lang":"es","title":"Flujo de datos isométrico","heading":"Flujo de datos medallion","subtitle":"Fuentes → ingesta → bronze → silver → gold, con cuarentena","description":"Editor interactivo en 3D isométrico de un flujo de datos medallion: fuentes API y Excel, ingesta, bases de datos bronze, silver y gold, procesos de promoción y una zona de cuarentena. Se pueden arrastrar los nodos, anclar los extremos de las flechas y desviar las líneas; las rutas se recalculan con giros de 90 grados y puentes en los cruces, y unos destellos animados marcan el sentido del flujo. Los diseños se guardan con nombre o se exportan como JSON.","storageKey":"flujo-iso"},"palette":{"neutral":"#e6e6e6","bronze":"#d0700f","silver":"#b59f95","gold":"#e58be8","quarantine":"#ff7f7f"},"bg":"#121212","nodes":[{"id":"gp","kind":"source","label":"GET prices","name":"","tier":"neutral","hx":1,"hz":1,"x":10,"z":23,"description":"Endpoint REST que devuelve los precios vigentes de cada producto.","icon":"API"},{"id":"gq","kind":"source","label":"GET products","name":"","tier":"neutral","hx":1,"hz":1,"x":15,"z":23,"description":"Endpoint REST con el catálogo de productos.","icon":"API"},{"id":"xl","kind":"source","label":"stores.xlsx","name":"","tier":"neutral","hx":1,"hz":1,"x":26,"z":12,"description":"Hoja de cálculo con las tiendas, que mantiene a mano el equipo de operaciones.","icon":"XLSX"},{"id":"api","kind":"process","label":"get api data","name":"","tier":"neutral","hx":2,"hz":1,"x":12,"z":14,"description":"Llama a las dos APIs, pagina las respuestas y escribe los datos en bruto en bronze."},{"id":"xls","kind":"process","label":"get excel data","name":"","tier":"neutral","hx":1,"hz":1,"x":19,"z":12,"description":"Lee la hoja de tiendas y la carga en bronze tal cual."},{"id":"bpr","kind":"database","label":"bronze_products","name":"","tier":"bronze","hx":1,"hz":1,"x":-3,"z":17},{"id":"bpc","kind":"database","label":"bronze_prices","name":"","tier":"bronze","hx":1,"hz":1,"x":-3,"z":11},{"id":"bst","kind":"database","label":"bronze_stores","name":"","tier":"bronze","hx":1,"hz":1,"x":2,"z":14},{"id":"ps","kind":"process","label":"promote to silver","name":"","tier":"neutral","hx":1,"hz":1,"x":0,"z":0,"description":"Limpia, tipa y deduplica las tablas bronze; lo que no pasa las reglas va a cuarentena."},{"id":"spr","kind":"database","label":"silver_products","name":"","tier":"silver","hx":1,"hz":1,"x":-17,"z":3},{"id":"spc","kind":"database","label":"silver_prices","name":"","tier":"silver","hx":1,"hz":1,"x":-17,"z":-3},{"id":"sst","kind":"database","label":"silver_stores","name":"","tier":"silver","hx":1,"hz":1,"x":-12,"z":0},{"id":"pg","kind":"process","label":"promote to gold","name":"","tier":"neutral","hx":1,"hz":1,"x":-14,"z":-14,"description":"Calcula los agregados de negocio a partir de silver."},{"id":"gav","kind":"database","label":"gold_product_prices_avg","name":"","tier":"gold","hx":1,"hz":1,"x":-30,"z":-11,"description":"Precio medio de cada producto, listo para informes."},{"id":"gst","kind":"database","label":"gold_stores","name":"","tier":"gold","hx":1,"hz":1,"x":-27,"z":-17},{"id":"q","kind":"database","label":"","name":"quarantine","tier":"quarantine","hx":2,"hz":2,"x":17,"z":-6,"description":"Registros que no pasan las validaciones, a la espera de revisión."}],"edges":[{"a":"gp","b":"api","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"gq","b":"api","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"xl","b":"xls","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"api","b":"bpr","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"api","b":"bpc","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"xls","b":"bst","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"api","b":"q","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"xls","b":"q","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"bpr","b":"ps","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"bpc","b":"ps","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"bst","b":"ps","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ps","b":"spr","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ps","b":"spc","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ps","b":"sst","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ps","b":"q","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"spr","b":"pg","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"spc","b":"pg","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"sst","b":"pg","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"pg","b":"gav","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"pg","b":"gst","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"pg","b":"q","tier":null,"sp":null,"tp":null,"wps":[]}],"zones":[{"label":"bronze","tier":"bronze","members":["bpr","bpc","bst"],"pad":2},{"label":"silver","tier":"silver","members":["spr","spc","sst"],"pad":2},{"label":"gold","tier":"gold","members":["gav","gst"],"pad":2},{"label":"quarantine","tier":"quarantine","members":["q"],"pad":3.5},{"label":"","tier":"neutral","members":["api","xls"],"pad":2},{"label":"","tier":"neutral","members":["ps"],"pad":2.5},{"label":"","tier":"neutral","members":["pg"],"pad":2.5}]};
+const TXT = {"stageLabel":"Diagrama de flujo de datos isométrico editable. Arrastra el fondo para desplazar, la rueda para zoom, y los nodos o flechas para editarlos.","iso":"Isométrica","top":"Superior","viewToggle":"Cambiar entre la vista isométrica y la superior","reset":"Restablecer","undo":"Deshacer","original":"Diseño original","layouts":"Diseños","layoutsTitle":"Diseños guardados","close":"Cerrar","layoutName":"Nombre del diseño","save":"Guardar","whereLocal":"Se guardan en este navegador.","whereAccount":"Se guardan en tu cuenta; solo tú los ves.","whereFallback":"Tu cuenta no está disponible ahora: se guardan en este navegador.","download":"Descargar .json","copy":"Copiar JSON","import":"Importar .json","autoRoute":"Ruta automática","footer":"Arrastra un nodo para moverlo y sus esquinas para cambiar su tamaño · doble clic en un nodo muestra sus detalles · arrastra el extremo de una flecha para anclarlo y su línea para desviarla · doble clic suelta un punto · clic derecho añade objetos y conexiones · Ctrl+Z deshace","error":"No se pudo iniciar la escena 3D (WebGL o Three.js no disponible).","routes":"rutas","bridges":"puentes","relaxed":"sin hueco libre","unrouted":"sin ruta","nodeHint":"flechas del teclado para moverlo (Mayús: ×3) · arrastra una esquina para cambiar su tamaño","empty":"Aún no hay diseños guardados.","load":"Cargar","del":"Borrar","sure":"¿Seguro?","loaded":"Cargado: ","deleted":"Borrado: ","delFail":"No se pudo borrar","nameNeeded":"Escribe un nombre para el diseño.","saved":"Guardado: ","updated":"Actualizado: ","quota":"No queda espacio para más diseños: borra alguno.","saveFail":"No se pudo guardar","localFail":"No se pudo guardar en este navegador.","noClip":"Este navegador no deja copiar.","copied":"JSON copiado al portapapeles.","copyFail":"No se pudo copiar.","fileSaved":"Archivo guardado.","dlCancel":"Descarga cancelada.","dlRate":"Espera un momento y vuelve a intentarlo.","dlUnavail":"Aquí no se pueden descargar archivos; usa «Copiar JSON».","badFile":"El archivo no es un diseño de este diagrama.","imported":"Importado: {name} (guárdalo si quieres conservarlo).","readFail":"No se pudo leer el archivo JSON.","loading":"Cargando diseños…","slow":"Todavía no se pueden leer tus diseños.","defaultName":"diseño","menu":"Menú","details":"Detalles","kind_source":"Fuente","kind_process":"Proceso","kind_database":"Base de datos","ctxAdd":"Añadir objeto","ctxLink":"Nueva conexión","ctxLabel":"Acciones","linkHint":"Suelta o haz clic sobre otro objeto para conectarlo · Esc cancela","linkExists":"Esa conexión ya existe.","noSpace":"No hay sitio libre cerca para un objeto nuevo.","noDesc":"Sin descripción.","tier":"Tono","icon":"Icono","size":"Tamaño","width":"ancho","depth":"fondo","diameter":"diámetro","wider":"Más ancho","narrower":"Más estrecho","deeper":"Más fondo","shallower":"Menos fondo","bigger":"Más grande","smaller":"Más pequeño","noRoom":"No hay sitio para ese tamaño: aparta los nodos vecinos.","inputs":"Entradas","outputs":"Salidas","zone":"Zona","position":"Posición","setDefault":"Marcar como predeterminado","isDefault":"Predeterminado (se guarda solo); pulsa para desmarcarlo","defaultTag":"predeterminado","defaultHelp":"Marca un diseño con ★ para que se abra al cargar la página y guarde solo cada cambio.","defaultSet":"Predeterminado: {name}. Los cambios se guardarán solos.","defaultOff":"Ya no hay diseño predeterminado.","autoOn":"Autoguardado en «{name}»","autoSaving":"guardando…","autoSaved":"guardado {time}","autoFail":"no se pudo guardar","autoPaused":"Autoguardado en pausa: carga «{name}» para reanudarlo","tidy":"Ordenar","tidyWorking":"Buscando una disposición más limpia…","tidyTried":"({n} probadas)","tidyNone":"No hay una disposición más limpia que esta.","tidyResult":"Propuesta: cruces {b0} → {b1} · giros {t0} → {t1} · {n} nodos movidos","apply":"Aplicar","discard":"Descartar","scratch":"Probar desde cero","cancel":"Cancelar","lock":"Fijar posición","locked":"Posición fijada","lockHelp":"«Ordenar» no mueve los nodos con la posición fijada."};
 const Model = (() => {
 // Modelo compartido por la CLI (Node) y el visor (navegador).
 // Debe seguir siendo puro: sin imports, sin DOM, sin THREE. La build lo inyecta en el HTML.
@@ -115,19 +184,29 @@ const KINDS = { source: 'source', src: 'source', process: 'process', proc: 'proc
 const SIDES = { 'x-': 0, 'z-': 1, 'x+': 2, 'z+': 3 };
 const SIDE_NAMES = ['x-', 'z-', 'x+', 'z+'];
 
+// medio tamaño visible (borde de la malla) de un nodo de tipo kind con medio tamaño h en celdas
+function visualHalf(kind, h) {
+  return kind === 'database' ? h * 1.15 : kind === 'process' ? h + .25 : h + .1;
+}
+const MAX_HALF = 4;
+// fija el medio tamaño (hx, hz en celdas, de 1 a MAX_HALF) y recalcula la geometría derivada
+function sizeNode(n, hx, hz) {
+  if (n.kind === 'database') hz = hx;
+  n.hx = hx; n.hz = hz;
+  n.vx = visualHalf(n.kind, hx); n.vz = visualHalf(n.kind, hz);
+  if (n.kind === 'database') { n.r = n.vx; n.ht = hx >= 2 ? 2.6 : 1.9; }
+  else n.ht = n.kind === 'process' ? 1.5 : .3;
+  return n;
+}
+const okSize = (n, hx, hz) => [hx, hz].every(v => Number.isInteger(v) && v >= 1 && v <= MAX_HALF) && (n.kind !== 'database' || hx === hz);
+
 // Añade la geometría derivada de un nodo. hx/hz = medio tamaño en celdas (1 → ocupa 3×3 puntos de la cuadrícula).
 function prepareNode(n) {
   n.kind = KINDS[n.kind] || n.kind;
   n.tier = n.tier || 'neutral';
-  n.x0 = n.x; n.z0 = n.z;
-  if (n.kind === 'database') {
-    n.r = n.hx * 1.15; n.vx = n.vz = n.r; n.ht = n.hx >= 2 ? 2.6 : 1.9;
-  } else if (n.kind === 'process') {
-    n.vx = n.hx + .25; n.vz = n.hz + .25; n.ht = 1.5;
-  } else {
-    n.vx = n.hx + .1; n.vz = n.hz + .1; n.ht = .3;
-  }
-  return n;
+  n.x0 = n.x; n.z0 = n.z; n.hx0 = n.hx; n.hz0 = n.hz;
+  n.lock = !!n.lock; n.lock0 = n.lock;   // bloqueado: «Ordenar» y `arrange` no lo mueven
+  return sizeNode(n, n.hx, n.hz);
 }
 
 const nameOf = n => n.label || n.name || n.id;
@@ -151,6 +230,19 @@ function zoneBox(z, byId) {
   return [x0 - z.pad, z0 - z.pad, x1 + z.pad, z1 + z.pad];
 }
 
+// rectángulo aproximado [x0,z0,x1,z1] que ocupa en el suelo el nombre de una zona (fuera de ella, junto a su borde −x,
+// desde la esquina +z). El ancho real depende de la fuente; aquí se estima por letras para que la CLI y el visor
+// enruten igual. El enrutador procura no pasar flechas por encima.
+const ZONE_LABEL_H = 2;
+function zoneLabelBox(z, box) {
+  if (!z.label) return null;
+  const w = .9 * z.label.length + .8;
+  return [box[0] - .05 - ZONE_LABEL_H, box[3] - .2 - w, box[0] - .05, box[3] - .2];
+}
+function zoneLabelBoxes(zones, byId) {
+  return zones.map(z => zoneLabelBox(z, zoneBox(z, byId))).filter(Boolean);
+}
+
 // copia limpia de las aristas de la especificación (estado editable del visor)
 function freshEdges(specEdges) {
   return specEdges.map(e => ({
@@ -166,19 +258,33 @@ function okPin(n, p) {
   return p === null || (!!p && [0, 1, 2, 3].includes(p.s) && isGridInt(p.o) && Math.abs(p.o) <= ((p.s & 1) ? n.hx : n.hz));
 }
 
-return { BG, DEFAULT_PALETTE, KINDS, SIDES, SIDE_NAMES, prepareNode, nameOf, edgeTier, zoneBox, freshEdges, isGridInt, okPin };
+return { BG, DEFAULT_PALETTE, KINDS, SIDES, SIDE_NAMES, visualHalf, MAX_HALF, sizeNode, okSize, prepareNode, nameOf, edgeTier, zoneBox, ZONE_LABEL_H, zoneLabelBox, zoneLabelBoxes, freshEdges, isGridInt, okPin };
 })();
 const Router = (() => {
 // Enrutado ortogonal compartido por la CLI (check) y el visor. Puro: sin imports ni DOM.
 //
-// A* sobre estados (punto de la cuadrícula, sentido). Coste 1 por paso; los giros y los cruces solo desempatan,
-// así que cada ruta es de longitud mínima dentro del hueco que le dejan las anteriores.
-// Reglas: ninguna ruta comparte un tramo con otra; en un cruce se sigue recto y la ruta posterior hace un puente.
+// A* sobre estados (punto de la cuadrícula, sentido). Cada paso cuesta 1 y encima se suman las preferencias de COST:
+//  · zona de entrada: en el anillo de celdas que rodea a cada nodo solo es gratis moverse en perpendicular a su cara,
+//    así que una flecha sale y llega recta y gira, como pronto, en la segunda celda (un giro pegado al nodo o pasar
+//    rozándolo solo se acepta si no hay otro camino razonable);
+//  · cruces: cruzar otra flecha cuesta como un rodeo de COST.cross celdas;
+//  · mazos: avanzar pegada a un tramo paralelo ya trazado sale algo más barato, de modo que las flechas que van
+//    hacia el mismo sitio comparten pasillo en carriles contiguos y giran juntas;
+//  · nombres de zona: pasar por encima de un rótulo (opts.soft) cuesta COST.label por celda;
+//  · centro: cada celda que un extremo se aparta del centro de su lado cuesta OFF_COST.
+// Reglas fijas: ninguna ruta comparte un tramo con otra; en un cruce se sigue recto y una de las dos hace un puente.
+// Tras la primera pasada (primero las rutas fijadas a mano, luego las cortas) se repasa: cada flecha se quita y se
+// vuelve a trazar con las demás puestas, hasta que ninguna cambia; se conserva el mejor resultado.
 // Si una arista no tiene hueco limpio se enruta en modo relajado (puede compartir tramos) y se cuenta en nRelax.
 
 const DX = [1, 0, -1, 0], DZ = [0, 1, 0, -1];
 const MIN_GAP = 3;   // carriles libres mínimos entre los bordes de dos nodos
-const TURN = .01, CROSS = .05, MARGIN = 9;
+const MARGIN = 9;
+// coste por celda de separación entre un puerto y el centro de su lado
+const OFF_COST = 1.6;
+const COST = { turn: .8, cross: 20, zone: 3, bundle: .15, label: 1.5 };
+const PASSES = 4;    // repasos como máximo
+const offCost = p => p ? OFF_COST * Math.abs(p.o) : 0;
 
 // puerto = punto de la cuadrícula junto al borde de un nodo; s = sentido hacia dentro del nodo, o = desplazamiento sobre ese lado
 function portAt(n, s, o) {
@@ -230,8 +336,12 @@ class Heap {
   }
 }
 
-// edges: [{a,b,sp,tp,wps}] · devuelve {routes:[{e,a,b,pts,bridges,relaxed}], nBridges, nRelax, unrouted:[e]}
-function routeAll(nodes, edges) {
+// edges: [{a,b,sp,tp,wps}] · opts.passes: repasos (0 = solo la primera pasada, más rápida)
+// opts.soft: rectángulos [x0,z0,x1,z1] que conviene no pisar (los nombres de las zonas)
+// devuelve {routes:[{e,a,b,pts,bridges,relaxed,sp,tp,bends,tight}], nBridges, nRelax, nTight, unrouted:[e]}
+function routeAll(nodes, edges, opts = {}) {
+  const passes = opts.passes == null ? PASSES : opts.passes;
+  const { turn: TURN, cross: CROSS, zone: ZONE, bundle: BUNDLE, label: LABEL } = COST;
   const byId = {}; for (const n of nodes) byId[n.id] = n;
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (const n of nodes) { x0 = Math.min(x0, n.x - n.hx); x1 = Math.max(x1, n.x + n.hx); z0 = Math.min(z0, n.z - n.hz); z1 = Math.max(z1, n.z + n.hz); }
@@ -239,39 +349,79 @@ function routeAll(nodes, edges) {
   const GX0 = x0 - MARGIN, GX1 = x1 + MARGIN, GZ0 = z0 - MARGIN, GZ1 = z1 + MARGIN;
   const W = GX1 - GX0 + 1, H = GZ1 - GZ0 + 1, NN = W * H;
   const blk = new Uint8Array(NN);
-  let occ = new Uint8Array(NN);   // 0 libre, 1 tramo recto en x, 2 recto en z, 3 bloqueado (giro, extremo o cruce)
-  let segs = new Set();
+  const zone = new Uint8Array(NN);  // anillo de un nodo: 1 solo es gratis moverse en x, 2 solo en z, 3 en ninguno (esquina)
+  const occ = new Uint8Array(NN);   // 0 libre, 1 tramo recto en x, 2 recto en z, 3 bloqueado (giro, extremo o cruce)
+  const own = new Array(NN);        // camino que ocupa cada celda con un tramo recto (para saber a quién cruza otro)
+  const segs = new Set();
   const id = (x, z) => (x < GX0 || x > GX1 || z < GZ0 || z > GZ1) ? -1 : (z - GZ0) * W + (x - GX0);
   const sk = (a, b) => a < b ? a * NN + b : b * NN + a;
-  for (const n of nodes) for (let x = n.x - n.hx; x <= n.x + n.hx; x++) for (let z = n.z - n.hz; z <= n.z + n.hz; z++) blk[id(x, z)] = 1;
+  const soft = new Uint8Array(NN);
+  for (const b of opts.soft || []) for (let x = Math.ceil(b[0] - .3); x <= Math.floor(b[2] + .3); x++) for (let z = Math.ceil(b[1] - .3); z <= Math.floor(b[3] + .3); z++) { const i = id(x, z); if (i >= 0) soft[i] = 1; }
+  const ring = (x, z, v) => { const i = id(x, z); if (i >= 0) zone[i] = zone[i] && zone[i] !== v ? 3 : v; };
+  for (const n of nodes) {
+    for (let x = n.x - n.hx; x <= n.x + n.hx; x++) for (let z = n.z - n.hz; z <= n.z + n.hz; z++) blk[id(x, z)] = 1;
+    for (let o = -n.hz; o <= n.hz; o++) { ring(n.x - n.hx - 1, n.z + o, 1); ring(n.x + n.hx + 1, n.z + o, 1); }
+    for (let o = -n.hx; o <= n.hx; o++) { ring(n.x + o, n.z - n.hz - 1, 2); ring(n.x + o, n.z + n.hz + 1, 2); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) ring(n.x + sx * (n.hx + 1), n.z + sz * (n.hz + 1), 3);
+  }
 
+  // starts: [{i, d, p?}] · tgt: Map(índice → puerto o null). El coste de un extremo (descentrado, o al que se llega
+  // de lado) se suma al salir y al llegar; una llegada entra en el montón como estado «final» (S + s) con su coste
+  // completo, así que la primera que sale es la de menor coste total.
+  const S = NN * 4, g = new Float64Array(S), pv = new Int32Array(S), closed = new Uint8Array(S), HK = 1 - BUNDLE;
   function search(starts, tgt, relax) {
-    const S = NN * 4, g = new Float64Array(S).fill(Infinity), pv = new Int32Array(S).fill(-1), closed = new Uint8Array(S);
+    g.fill(Infinity); pv.fill(-1); closed.fill(0);
     let tx0 = Infinity, tx1 = -Infinity, tz0 = Infinity, tz1 = -Infinity;
     for (const i of tgt.keys()) { const x = i % W + GX0, z = ((i / W) | 0) + GZ0; tx0 = Math.min(tx0, x); tx1 = Math.max(tx1, x); tz0 = Math.min(tz0, z); tz1 = Math.max(tz1, z); }
-    const hs = (x, z) => Math.max(0, tx0 - x, x - tx1) + Math.max(0, tz0 - z, z - tz1);
+    const hs = (x, z) => HK * (Math.max(0, tx0 - x, x - tx1) + Math.max(0, tz0 - z, z - tz1));
     const heap = new Heap();
-    for (const s0 of starts) { const s = s0.i * 4 + s0.d; g[s] = 0; heap.push(hs(s0.i % W + GX0, ((s0.i / W) | 0) + GZ0), s); }
+    for (const s0 of starts) { const s = s0.i * 4 + s0.d, c0 = offCost(s0.p); if (c0 >= g[s]) continue; g[s] = c0; heap.push(c0 + hs(s0.i % W + GX0, ((s0.i / W) | 0) + GZ0), s); }
     while (heap.size) {
-      const s = heap.pop(); if (closed[s]) continue; closed[s] = 1;
+      const v = heap.pop();
+      if (v >= S) { const ids = [], ds = []; let c = v - S; while (c !== -1) { ids.push(c >> 2); ds.push(c & 3); c = pv[c]; } ids.reverse(); ds.reverse(); return { ids, ds }; }
+      const s = v; if (closed[s]) continue; closed[s] = 1;
       const i = s >> 2, d = s & 3, x = i % W + GX0, z = ((i / W) | 0) + GZ0;
-      if (tgt.has(i)) { const ids = [], ds = []; let c = s; while (c !== -1) { ids.push(c >> 2); ds.push(c & 3); c = pv[c]; } ids.reverse(); ds.reverse(); return { ids, ds }; }
+      if (tgt.has(i)) { const p = tgt.get(i); heap.push(g[s] + offCost(p) + (p && d !== p.d ? ZONE + TURN : 0), S + s); continue; }
       const o = relax ? 0 : occ[i], crossing = o === 1 || o === 2;
       for (let nd = 0; nd < 4; nd++) {
         if (nd === ((d + 2) & 3)) continue;
         if (crossing && nd !== d) continue;            // en un cruce solo se sigue recto
-        const j = id(x + DX[nd], z + DZ[nd]); if (j < 0 || blk[j]) continue;
+        const jx = x + DX[nd], jz = z + DZ[nd], j = id(jx, jz); if (j < 0 || blk[j]) continue;
+        const ax = (nd & 1) + 1;
         let c = 1 + (nd !== d ? TURN : 0);
+        if (zone[i] && zone[i] !== ax) c += ZONE;       // dentro de una zona de entrada solo se va en perpendicular al nodo
+        if (zone[j] && zone[j] !== ax) c += ZONE;
+        if (soft[j]) c += LABEL;
         if (!relax) {
           if (segs.has(sk(i, j))) continue;             // nunca compartir tramos
           const oj = occ[j]; if (oj === 3) continue;
-          if (oj) { if ((nd & 1) === oj - 1) continue; c += CROSS; }
+          if (oj) { if (oj === ax) continue; c += CROSS; }
+          else {                                        // pegada a un tramo paralelo: mazo
+            const a = (nd & 1) ? id(jx - 1, jz) : id(jx, jz - 1), b = (nd & 1) ? id(jx + 1, jz) : id(jx, jz + 1);
+            if ((a >= 0 && occ[a] === ax) || (b >= 0 && occ[b] === ax)) c -= BUNDLE;
+          }
         }
         const ns = j * 4 + nd, ng = g[s] + c;
-        if (ng < g[ns]) { g[ns] = ng; pv[ns] = s; heap.push(ng + hs(x + DX[nd], z + DZ[nd]), ns); }
+        if (ng < g[ns]) { g[ns] = ng; pv[ns] = s; heap.push(ng + hs(jx, jz), ns); }
       }
     }
     return null;
+  }
+
+  // marca en occ/segs las celdas ids[from..] de un camino; devuelve los índices donde cruza por encima de otra ruta
+  function mark(ids, ds, from, br, p) {
+    for (let k = from; k <= ids.length - 2; k++) {
+      const i = ids[k];
+      if (k === 0) { occ[i] = 3; continue; }
+      if (ds[k] !== ds[k + 1]) occ[i] = 3; else if (occ[i] === 0) { occ[i] = (ds[k] & 1) + 1; own[i] = p; }
+      else { occ[i] = 3; br.push(k); if (p && own[i] && own[i] !== p) p.over.push(own[i]); }
+    }
+    for (let k = from + 1; k < ids.length; k++) segs.add(sk(ids[k - 1], ids[k]));
+  }
+  // deja occ/segs como si solo existieran los caminos de list (en ese orden: el posterior hace el puente)
+  function replay(list) {
+    occ.fill(0); segs.clear();
+    for (const p of list) { p.br = []; p.over = []; if (p.relaxed) continue; mark(p.ids, p.ds, 0, p.br, p); occ[p.ids[p.ids.length - 1]] = 3; }
   }
 
   // origen → puntos de paso → destino, marcando la ocupación tramo a tramo
@@ -289,46 +439,293 @@ function routeAll(nodes, edges) {
       legs.push(new Map([[i, null]]));
     }
     legs.push(dst);
-    const ids = [], ds = [], br = []; let sp = null, tp = null;
+    const ids = [], ds = []; let sp = null, tp = null;
     for (const L of legs) {
       const r = search(starts, L, relax); if (!r) return null;
       const from = ids.length ? ids.length - 1 : 0;
       if (!ids.length) { ids.push(...r.ids); ds.push(...r.ds); sp = starts.find(s => s.i === r.ids[0]).p; }
       else { ids.push(...r.ids.slice(1)); ds.push(...r.ds.slice(1)); }
-      if (!relax) {
-        for (let k = from; k <= ids.length - 2; k++) {
-          const i = ids[k];
-          if (k === 0) { occ[i] = 3; continue; }
-          if (ds[k] !== ds[k + 1]) occ[i] = 3; else if (occ[i] === 0) occ[i] = (ds[k] & 1) + 1; else { occ[i] = 3; br.push(k); }
-        }
-        for (let k = from + 1; k < ids.length; k++) segs.add(sk(ids[k - 1], ids[k]));
-      }
+      if (!relax) mark(ids, ds, from, [], null);
       starts = [{ i: ids[ids.length - 1], d: ds[ds.length - 1] }];
       tp = L.get(ids[ids.length - 1]);
     }
-    if (!relax) occ[ids[ids.length - 1]] = 3;
-    return { ids, ds, br, sp, tp };
+    // giros y extremos pegados al nodo (la flecha no sale o no llega recta)
+    let bends = 0; for (let k = 1; k < ids.length - 1; k++) if (ds[k] !== ds[k + 1]) bends++;
+    const tight = (ids.length > 1 && ds[1] !== ds[0] ? 1 : 0) + (ds[ds.length - 1] !== tp.d ? 1 : 0);
+    // lo que paga este camino por sí solo, con los mismos pesos que la búsqueda (sin cruces ni mazos)
+    let pen = offCost(sp) + offCost(tp) + (ds[ds.length - 1] !== tp.d ? ZONE + TURN : 0);
+    for (let k = 1; k < ids.length; k++) {
+      const ax = (ds[k] & 1) + 1;
+      if (zone[ids[k - 1]] && zone[ids[k - 1]] !== ax) pen += ZONE;
+      if (zone[ids[k]] && zone[ids[k]] !== ax) pen += ZONE;
+      if (soft[ids[k]]) pen += LABEL;
+    }
+    return { e, ids, ds, sp, tp, relaxed: relax, bends, tight, cost: ids.length + TURN * bends + pen, br: [], over: [] };
   }
+  // traza e con los demás caminos ya puestos
+  function place(e, others) {
+    replay(others); let r = routeEdge(e, false);
+    if (!r) { replay(others); r = routeEdge(e, true); }
+    return r;
+  }
+  // menor es mejor: sin ruta, tramos compartidos y, después, el coste del conjunto con los pesos de la búsqueda
+  // (un cruce pesa COST.cross; un garabato pegado a un nodo, más que un cruce)
+  function score(list) {
+    replay(list);
+    let relaxed = 0, total = 0;
+    for (const p of list) { if (p.relaxed) relaxed++; total += CROSS * p.br.length + p.cost; }
+    return [edges.length - list.length, relaxed, total];
+  }
+  const better = (a, b) => { for (let k = 0; k < a.length; k++) if (Math.abs(a[k] - b[k]) > 1e-9) return a[k] < b[k]; return false; };
 
-  const routes = [], unrouted = []; let nBridges = 0, nRelax = 0;
+  // Varios órdenes de partida (el resultado de trazar una a una depende de quién pasa primero): en todos van antes
+  // las rutas fijadas a mano; luego las cortas, las largas o el orden de la especificación. Gana el mejor conjunto.
   const man = e => Math.abs(byId[e.a].x - byId[e.b].x) + Math.abs(byId[e.a].z - byId[e.b].z);
-  const pri = e => (e.sp || e.tp || e.wps.length ? 0 : 1e4) + man(e);   // primero las rutas fijadas a mano, luego las cortas
-  for (const e of edges.slice().sort((p, q) => pri(p) - pri(q))) {
-    const occS = occ.slice(), segS = new Set(segs);
-    let r = routeEdge(e, false), relaxed = false;
-    if (!r) { occ = occS; segs = segS; r = routeEdge(e, true); relaxed = true; }
-    if (!r) { unrouted.push(e); continue; }
-    if (relaxed) nRelax++;
-    const A = byId[e.a], B = byId[e.b], pts = [stubEnd(A, r.sp)];
+  const fixed = e => e.sp || e.tp || e.wps.length ? 0 : 1e4, idx = new Map(edges.map((e, k) => [e, k]));
+  const orders = [e => fixed(e) + man(e), e => fixed(e) - man(e), e => fixed(e) + idx.get(e)].slice(0, passes ? 3 : 1)
+    .map(pri => edges.slice().sort((p, q) => pri(p) - pri(q) || idx.get(p) - idx.get(q)));
+  let order = orders[0], best = null, bestScore = null, bestOrder = order;
+  const listOf = (m, skip) => order.filter(e => e !== skip && m.get(e)).map(e => m.get(e));
+  const keep = m => { const sc = score(listOf(m)); if (!best || better(sc, bestScore)) { best = new Map(m); bestScore = sc; bestOrder = order; return true; } return false; };
+  for (order of orders) {
+    const cur = new Map();
+    for (const e of order) cur.set(e, place(e, listOf(cur, e)));
+    keep(cur);
+    // repasos: cada flecha se quita y se vuelve a trazar con las demás puestas
+    for (let pass = 0; pass < passes; pass++) {
+      let changed = false;
+      for (const e of order) {
+        const old = cur.get(e), r = place(e, listOf(cur, e));
+        if (!old !== !r || (r && (r.relaxed !== old.relaxed || r.ids.length !== old.ids.length || r.ids.some((v, k) => v !== old.ids[k])))) changed = true;
+        cur.set(e, r);
+      }
+      if (!changed) break;
+      keep(cur);
+    }
+    // cruces que quedan: se quitan a la vez las dos flechas de cada cruce y se vuelven a trazar en los dos órdenes,
+    // por si una cede el paso a la otra; se acepta lo que mejore el conjunto
+    let mine = new Map(cur), mineScore = score(listOf(mine));
+    for (let round = 0; round < passes; round++) {
+      replay(listOf(mine));
+      const pairs = []; for (const p of listOf(mine)) for (const q of p.over) if (!pairs.some(([a, b]) => (a === p.e && b === q.e) || (a === q.e && b === p.e))) pairs.push([p.e, q.e]);
+      let improved = false;
+      for (const [a, b] of pairs) for (const [first, second] of [[a, b], [b, a]]) {
+        const m = new Map(mine); m.set(first, null); m.set(second, null);
+        m.set(first, place(first, listOf(m))); m.set(second, place(second, listOf(m)));
+        const sc = score(listOf(m));
+        if (better(sc, mineScore)) { mine = m; mineScore = sc; improved = true; }
+      }
+      if (!improved) break;
+    }
+    keep(mine);
+  }
+  order = bestOrder;
+
+  const list = listOf(best); replay(list);
+  const routes = [], unrouted = order.filter(e => !best.get(e)); let nBridges = 0, nRelax = 0, nTight = 0;
+  for (const r of list) {
+    const A = byId[r.e.a], B = byId[r.e.b], pts = [stubEnd(A, r.sp)];
     for (const i of r.ids) pts.push([i % W + GX0, ((i / W) | 0) + GZ0]);
     pts.push(stubEnd(B, r.tp));
-    routes.push({ e, a: A, b: B, pts, bridges: r.br.map(k => pts[k + 1]), relaxed, sp: r.sp, tp: r.tp });
-    nBridges += r.br.length;
+    routes.push({ e: r.e, a: A, b: B, pts, bridges: r.br.map(k => pts[k + 1]), relaxed: r.relaxed, sp: r.sp, tp: r.tp, bends: r.bends, tight: r.tight });
+    nBridges += r.br.length; nTight += r.tight; if (r.relaxed) nRelax++;
   }
-  return { routes, nBridges, nRelax, unrouted };
+  return { routes, nBridges, nRelax, nTight, unrouted };
 }
 
-return { MIN_GAP, portAt, ports, stubEnd, canPlace, routeAll };
+return { MIN_GAP, OFF_COST, COST, PASSES, portAt, ports, stubEnd, canPlace, routeAll };
+})();
+const Arrange = (() => {
+// Colocación de los nodos, compartida por la CLI (place, arrange) y el visor (botón «Ordenar»).
+// Puro: sin imports ni DOM. Lo que necesita de model.mjs y router.mjs llega en `deps`
+// ({ routeAll, canPlace, zoneBox, zoneLabelBoxes, prepareNode }), porque la build inyecta cada módulo por separado.
+//
+// Dos piezas:
+//  · layerPlace: colocación por capas de los nodos sin coordenadas (camino más largo desde las fuentes);
+//  · arrangeSteps / arrange: búsqueda local que mueve nodos y zonas y se queda con la disposición cuyas flechas
+//    salen más limpias. El juez es el propio enrutador: se enruta cada candidata y se puntúa con WEIGHTS.
+
+const AXES = { 'x+': ['x', 1, 'z'], 'x-': ['x', -1, 'z'], 'z+': ['z', 1, 'x'], 'z-': ['z', -1, 'x'] };
+const DIRECTIONS = Object.keys(AXES);
+
+// lo que pesa cada defecto de una disposición (menor es mejor)
+const WEIGHTS = {
+  cross: 20, tight: 6, bend: .8,                // flechas: cruces, giros pegados a un nodo y giros
+  detour: .4, len: .03,                         // celdas de rodeo (lo que una flecha excede la distancia entre sus nodos) y,
+                                                // casi nada, longitud: acercar nodos no puntúa, quitar rodeos sí
+  relaxed: 500, unrouted: 2000,                 // flechas sin carril propio o sin ruta
+  clash: 150,                                   // zonas que se rozan, nodos ajenos pegados a una zona o sobre su nombre
+  move: .12                                     // por celda que se aparta un nodo de donde estaba (ordenar «suave»)
+};
+// candidatas como mucho · celdas que puede alejarse un nodo · hueco entre nodos al moverlos (no se apelotona:
+// acortar flechas casi no puntúa y un nodo no se acerca a otro a menos de `comfort` celdas, salvo que ya lo estuviera)
+const LIMITS = { maxEvals: 900, reach: 9, comfort: 5, zoneMargin: 1 };
+
+// nodes: [{id, kind, hx, hz, x, z}] con x == null en los que hay que colocar; los muta y devuelve sus ids
+function layerPlace(nodes, edges, zones, direction, deps) {
+  const ax = AXES[direction || 'z-']; if (!ax) throw new Error('dirección no válida: ' + direction);
+  const [pAxis, sign, sAxis] = ax;
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  const todo = nodes.filter(n => n.x == null);
+  if (!todo.length) return [];
+
+  // capas: camino más largo desde las fuentes, ignorando las aristas que cierran ciclos
+  const out = {}, inc = {};
+  for (const n of nodes) { out[n.id] = []; inc[n.id] = []; }
+  for (const e of edges) { out[e.a].push(e.b); inc[e.b].push(e.a); }
+  const state = {}, order = [];
+  const dfs = id => { state[id] = 1; for (const b of out[id]) if (!state[b]) dfs(b); state[id] = 2; order.push(id); };
+  for (const n of nodes) if (!inc[n.id].length && !state[n.id]) dfs(n.id);
+  for (const n of nodes) if (!state[n.id]) dfs(n.id);
+  order.reverse();
+  const pos = Object.fromEntries(order.map((id, i) => [id, i]));
+  const rank = {};
+  for (const id of order) rank[id] = Math.max(0, ...inc[id].filter(a => pos[a] < pos[id]).map(a => rank[a] + 1));
+
+  const zoneOf = {}; zones.forEach((z, i) => z.members.forEach(id => { if (!(id in zoneOf)) zoneOf[id] = i; }));
+  const layers = [];
+  for (const id of order) (layers[rank[id]] ||= []).push(byId[id]);
+  // orden dentro de la capa: zona y luego baricentro de los predecesores (dos pasadas)
+  const slot = {};
+  layers.forEach(L => L.forEach((n, i) => slot[n.id] = i));
+  for (let pass = 0; pass < 2; pass++) for (const L of layers) {
+    if (!L) continue;
+    const bc = n => { const p = inc[n.id].filter(a => rank[a] < rank[n.id]); return p.length ? p.reduce((s, a) => s + slot[a], 0) / p.length : slot[n.id]; };
+    const key = new Map(L.map(n => [n, [zoneOf[n.id] ?? -1, bc(n)]]));
+    L.sort((a, b) => { const ka = key.get(a), kb = key.get(b); return ka[0] - kb[0] || ka[1] - kb[1]; });
+    L.forEach((n, i) => slot[n.id] = i);
+  }
+
+  const half = (n, axis) => axis === 'x' ? n.hx : n.hz;
+  let p = 0, prevMax = 0;
+  layers.forEach((L, r) => {
+    if (!L) return;
+    const maxP = Math.max(...L.map(n => half(n, pAxis)));
+    if (r > 0) p += prevMax + maxP + 8;   // carriles para rutas, márgenes de zona y etiquetas
+    prevMax = maxP;
+    const ss = []; let s = 0;
+    L.forEach((n, i) => {
+      if (i) { const m = L[i - 1]; s += half(m, sAxis) + half(n, sAxis) + 5 + ((zoneOf[m.id] ?? -1) !== (zoneOf[n.id] ?? -1) ? 4 : 0); }
+      ss.push(s);
+    });
+    const c = Math.round(s / 2);
+    L.forEach((n, i) => { if (n.x == null) { n[pAxis] = sign * p; n[sAxis] = ss[i] - c; } });
+  });
+
+  // nodos ya colocados por el autor: aparta los nuevos que choquen con ellos
+  const geo = n => deps.prepareNode({ ...n });
+  const placed = nodes.filter(n => !todo.includes(n)).map(geo);
+  for (const n of todo) {
+    const g = geo(n); let k = 0;
+    while (!deps.canPlace(g, g.x, g.z, placed) && k < 400) { k++; g[sAxis] = n[sAxis] + (k % 2 ? 1 : -1) * Math.ceil(k / 2); }
+    n.x = g.x; n.z = g.z; placed.push(g);
+  }
+  return todo.map(n => n.id);
+}
+
+// Mide una disposición: enruta y cuenta. nodes: nodos preparados (prepareNode) · home: Map(id → [x, z]) de referencia
+// passes: repasos del enrutador (0 = pasada rápida; undefined = el enrutado completo, el que verá el usuario)
+function measure(nodes, edges, zones, deps, passes, home, weights) {
+  const W = weights || WEIGHTS, byId = {}; for (const n of nodes) byId[n.id] = n;
+  const r = deps.routeAll(nodes, edges, { soft: deps.zoneLabelBoxes(zones, byId), passes });
+  let bends = 0, length = 0, detour = 0;
+  for (const x of r.routes) { const L = x.pts.length - 1; bends += x.bends; length += L; detour += Math.max(0, L - Math.abs(x.a.x - x.b.x) - Math.abs(x.a.z - x.b.z)); }
+  const G = LIMITS.zoneMargin, boxes = zones.map(z => deps.zoneBox(z, byId)), labels = deps.zoneLabelBoxes(zones, byId); let clashes = 0;
+  const hits = (n, b, g) => n.x + n.vx > b[0] - g && n.x - n.vx < b[2] + g && n.z + n.vz > b[1] - g && n.z - n.vz < b[3] + g;
+  zones.forEach((z, i) => {
+    const b = boxes[i];
+    for (const n of nodes) if (!z.members.includes(n.id) && hits(n, b, G)) clashes++;
+    for (let j = i + 1; j < zones.length; j++) { const c = boxes[j]; if (b[0] < c[2] + G && c[0] < b[2] + G && b[1] < c[3] + G && c[1] < b[3] + G) clashes++; }
+  });
+  for (const b of labels) for (const n of nodes) if (hits(n, b, 0)) clashes++;        // un nodo encima del nombre de una zona
+  let dist = 0;
+  if (home) for (const n of nodes) { const h = home.get(n.id); dist += Math.abs(n.x - h[0]) + Math.abs(n.z - h[1]); }
+  const m = { bridges: r.nBridges, tight: r.nTight, bends, length, relaxed: r.nRelax, unrouted: r.unrouted.length, clashes, detour };
+  m.value = W.unrouted * m.unrouted + W.relaxed * m.relaxed + W.cross * m.bridges + W.tight * m.tight + W.bend * bends + W.detour * detour + W.len * length + W.clash * clashes + W.move * dist;
+  return m;
+}
+
+// Búsqueda local, por pasos (generador) para que el visor pueda mostrar el avance y cancelarla.
+// nodes: nodos preparados y colocados; se mutan (x, z) y quedan en la mejor disposición encontrada, o donde estaban.
+// edges: [{a, b, sp, tp, wps}] · zones: [{members, pad, label}]
+// opts.locked: ids que no se mueven (además de los nodos con lock y de los extremos de flechas con puntos de paso)
+// opts.start: Map(id → [x, z]) desde donde empezar a buscar (ordenar «de cero»); el antes sigue siendo lo que había
+// opts.reach, opts.maxEvals, opts.weights: límites y pesos · opts.always: devolver el resultado aunque no mejore
+// Cada paso entrega {evals, max}; al terminar devuelve {improved, before, after, positions, evals}.
+function* arrangeSteps(nodes, edges, zones, deps, opts = {}) {
+  const W = { ...WEIGHTS, ...(opts.weights || {}) };
+  const maxEvals = opts.maxEvals == null ? LIMITS.maxEvals : opts.maxEvals, reach = opts.reach == null ? LIMITS.reach : opts.reach;
+  const home = new Map(nodes.map(n => [n.id, [n.x, n.z]]));
+  const locked = new Set(opts.locked || []);
+  for (const n of nodes) if (n.lock) locked.add(n.id);
+  for (const e of edges) if (e.wps && e.wps.length) { locked.add(e.a); locked.add(e.b); }   // ruta afinada a mano
+  const free = n => !locked.has(n.id);
+  const score = passes => measure(nodes, edges, zones, deps, passes, origin, W);
+  const snapshot = () => Object.fromEntries(nodes.map(n => [n.id, [n.x, n.z]]));
+  let origin = home; const before = score();
+  if (opts.start) for (const n of nodes) { const p = opts.start.get(n.id); if (p && free(n)) { n.x = p[0]; n.z = p[1]; } }
+  // el punto de referencia de «cuánto se aparta» es donde arranca la búsqueda
+  origin = new Map(nodes.map(n => [n.id, [n.x, n.z]]));
+  const comfort = opts.comfort == null ? LIMITS.comfort : opts.comfort;
+  const apart = (a, ax, az, b, bx, bz, g) => Math.abs(ax - bx) >= a.hx + b.hx + g || Math.abs(az - bz) >= a.hz + b.hz + g;
+
+  // aplica [[nodo, x, z], …] si cabe (y, en los desplazamientos, si no se aleja demasiado); devuelve cómo deshacerlo
+  function apply(changes, bounded) {
+    const old = changes.map(([n]) => [n, n.x, n.z]);
+    for (const [n, x, z] of changes) { n.x = x; n.z = z; }
+    const moving = new Set(changes.map(c => c[0]));
+    const ok = changes.every(([n]) => {
+      const o = origin.get(n.id);
+      if (!deps.canPlace(n, n.x, n.z, nodes)) return false;
+      if (!bounded) return true;        // intercambios y espejos reutilizan sitios que ya existían
+      if (Math.abs(n.x - o[0]) > reach || Math.abs(n.z - o[1]) > reach) return false;
+      return nodes.every(m => { if (moving.has(m)) return true; const p = origin.get(m.id); return apart(n, n.x, n.z, m, m.x, m.z, comfort) || !apart(n, o[0], o[1], m, p[0], p[1], comfort); });
+    });
+    if (!ok) { for (const [n, x, z] of old) { n.x = x; n.z = z; } return null; }
+    return old;
+  }
+  const byId = {}; for (const n of nodes) byId[n.id] = n;
+  const zoneOf = {}; zones.forEach((z, i) => z.members.forEach(id => { if (!(id in zoneOf)) zoneOf[id] = i; }));
+  const blocks = zones.map(z => z.members.map(id => byId[id])).filter(ms => ms.length > 1 && ms.every(free));
+  // movimientos, del más amplio al más fino; cada uno calcula sus cambios con las posiciones del momento
+  const moves = [];
+  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+    const a = nodes[i], b = nodes[j];
+    if (free(a) && free(b) && (zoneOf[a.id] ?? -1) === (zoneOf[b.id] ?? -1)) moves.push([() => [[a, b.x, b.z], [b, a.x, a.z]], false]);   // intercambiar hermanos
+  }
+  for (const ms of blocks) {
+    for (const k of ['x', 'z']) moves.push([() => {                                           // zona en espejo
+      const c = Math.min(...ms.map(n => n[k])) + Math.max(...ms.map(n => n[k]));
+      return ms.map(n => k === 'x' ? [n, c - n.x, n.z] : [n, n.x, c - n.z]);
+    }, false]);
+    for (const s of [3, -3, 6, -6]) for (const [dx, dz] of [[s, 0], [0, s]]) moves.push([() => ms.map(n => [n, n.x + dx, n.z + dz]), true]);   // zona entera
+  }
+  for (const n of nodes) if (free(n)) for (const s of [1, -1, 3, -3, 6, -6]) for (const [dx, dz] of [[s, 0], [0, s]]) moves.push([() => [[n, n.x + dx, n.z + dz]], true]);
+
+  let cur = score(0), evals = 1, improved = true;
+  while (improved && evals < maxEvals) {
+    improved = false;
+    for (const [make, bounded] of moves) {
+      if (evals >= maxEvals) break;
+      const old = apply(make(), bounded); if (!old) continue;
+      const m = score(0); evals++;
+      if (m.value < cur.value - 1e-6) { cur = m; improved = true; } else for (const [n, x, z] of old) { n.x = x; n.z = z; }
+      yield { evals, max: maxEvals };
+    }
+  }
+  // la búsqueda usa la pasada rápida del enrutador; el veredicto, el enrutado completo
+  let after = score();
+  const better = after.value < before.value - 1e-6;
+  if (!better && !opts.always) { for (const n of nodes) { const h = home.get(n.id); n.x = h[0]; n.z = h[1]; } after = before; }
+  return { improved: better, before, after, positions: snapshot(), evals };
+}
+
+function arrange(nodes, edges, zones, deps, opts) {
+  const it = arrangeSteps(nodes, edges, zones, deps, opts);
+  for (;;) { const s = it.next(); if (s.done) return s.value; }
+}
+
+return { DIRECTIONS, WEIGHTS, LIMITS, layerPlace, measure, arrangeSteps, arrange };
 })();
 /* ===== runtime/01-boot.js ===== */
 /* ---------- arranque: datos de la especificación, diseño guardado y deshacer ----------
@@ -348,12 +745,45 @@ const nameOf = Model.nameOf;
 let edges = Model.freshEdges(SPEC.edges);
 
 const KEY = SPEC.meta.storageKey + '-layout-v1';
-const layout = () => ({ n: Object.fromEntries(NODES.map(n => [n.id, [n.x, n.z]])), e: edges.map(e => ({ a: e.a, b: e.b, sp: e.sp, tp: e.tp, w: e.wps })) });
+/* objetos añadidos en el visor (menú contextual): viven en el diseño, no en la especificación. Cada uno lleva added: true.
+   Al quitarlos se apuntan en retired para que rebuild() retire su malla y su etiqueta (al arrancar aún no hay escena). */
+const SPEC_IDS = new Set(NODES.map(n => n.id)), ADD_KINDS = ['source', 'process', 'database'];
+let retired = [];
+function makeAdded(d, x, z) {
+  const n = Model.prepareNode({ id: d.id, kind: d.kind, label: d.label, tier: d.tier || 'neutral', hx: 1, hz: 1, x, z, added: true });
+  if (n.kind === 'source') n.icon = d.icon || 'DATA';
+  NODES.push(n); byId[n.id] = n; return n;
+}
+function dropAdded(n) {
+  const k = NODES.indexOf(n); if (k < 0) return;
+  NODES.splice(k, 1); delete byId[n.id]; retired.push(n);
+  edges = edges.filter(e => e.a !== n.id && e.b !== n.id);
+}
+const okAdd = d => d && typeof d.id === 'string' && /^[\w-]{1,40}$/.test(d.id) && !SPEC_IDS.has(d.id) && ADD_KINDS.includes(d.kind)
+  && typeof d.label === 'string' && d.label.length <= 60 && (d.tier == null || d.tier in COL) && (d.icon == null || (typeof d.icon === 'string' && d.icon.length <= 6));
+// n: id → [x, z, hx, hz, bloqueado] (tamaño y bloqueo son opcionales al leer: los diseños antiguos no los guardaban)
+// add: objetos añadidos [{id, kind, label, tier, icon}] (su posición va en n)
+const layout = () => ({ n: Object.fromEntries(NODES.map(n => [n.id, [n.x, n.z, n.hx, n.hz, n.lock ? 1 : 0]])), e: edges.map(e => ({ a: e.a, b: e.b, sp: e.sp, tp: e.tp, w: e.wps })),
+  add: NODES.filter(n => n.added).map(n => { const d = { id: n.id, kind: n.kind, label: n.label, tier: n.tier }; if (n.icon) d.icon = n.icon; return d; }) });
 const snap = () => JSON.stringify(layout());
 const isInt = Model.isGridInt;
 function applyLayout(L) {
   if (!L || typeof L !== 'object') return;
-  if (L.n) for (const id in L.n) { const n = byId[id], p = L.n[id]; if (n && Array.isArray(p) && isInt(p[0]) && isInt(p[1])) { n.x = p[0]; n.z = p[1]; } }
+  // los objetos añadidos son los que diga el diseño: sobran los que no estén, y se crean los que falten
+  const want = (Array.isArray(L.add) ? L.add : []).filter(okAdd), wantIds = new Set(want.map(d => d.id));
+  for (const n of NODES.filter(n => n.added && !wantIds.has(n.id))) dropAdded(n);
+  for (const d of want) {
+    const p = L.n && L.n[d.id]; if (!Array.isArray(p) || !isInt(p[0]) || !isInt(p[1])) continue;
+    const n = byId[d.id];
+    if (n && (n.kind !== d.kind || n.tier !== (d.tier || 'neutral'))) dropAdded(n);   // otro tipo u otro color: se rehace la malla
+    if (!byId[d.id]) makeAdded(d, p[0], p[1]); else { byId[d.id].label = d.label; if (d.icon) byId[d.id].icon = d.icon; }
+  }
+  if (L.n) for (const id in L.n) {
+    const n = byId[id], p = L.n[id]; if (!n || !Array.isArray(p) || !isInt(p[0]) || !isInt(p[1])) continue;
+    n.x = p[0]; n.z = p[1];
+    Model.sizeNode(n, ...(p.length >= 4 && Model.okSize(n, p[2], p[3]) ? [p[2], p[3]] : [n.hx0, n.hz0]));
+    n.lock = p.length >= 5 ? !!p[4] : n.lock0;
+  }
   if (Array.isArray(L.e)) {
     const out = [];
     for (const e of L.e) {
@@ -366,7 +796,8 @@ function applyLayout(L) {
     if (out.length) edges = out;
   }
 }
-function save() { try { localStorage.setItem(KEY, snap()); } catch (e) {} }
+// estado de trabajo en el navegador y, si hay un diseño predeterminado abierto, autoguardado en él (06-layouts.js)
+function save() { try { localStorage.setItem(KEY, snap()); } catch (e) {} autosave(); }
 try { const s = localStorage.getItem(KEY); if (s) applyLayout(JSON.parse(s)); } catch (e) {}
 const undoStack = [];
 const bUndo = document.getElementById('bUndo');
@@ -403,6 +834,19 @@ let dirty = true;
 function quadsMesh(pos, mat) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); return new T.Mesh(g, mat); }
 function quad(P, a, b, c, d) { P.push(...a, ...b, ...c, ...a, ...c, ...d); }
 function clearGroup(g) { for (const c of [...g.children]) { g.remove(c); if (c.geometry) c.geometry.dispose(); } }
+// tramo discontinuo de (ax,az) a (bx,bz) sobre el suelo: ancho W, altura Y
+function dashLine(P, ax, az, bx, bz, W, Y, DASH = .45, GAP = .3) {
+  const L = Math.hypot(bx - ax, bz - az); if (L < 1e-6) return;
+  const ux = (bx - ax) / L, uz = (bz - az) / L, wx = -uz * W / 2, wz = ux * W / 2;
+  for (let s = 0; s < L; s += DASH + GAP) {
+    const e = Math.min(L, s + DASH), p = [ax + ux * s, az + uz * s], q = [ax + ux * e, az + uz * e];
+    quad(P, [p[0] - wx, Y, p[1] - wz], [p[0] + wx, Y, p[1] + wz], [q[0] + wx, Y, q[1] + wz], [q[0] - wx, Y, q[1] - wz]);
+  }
+}
+// contorno discontinuo de un rectángulo [x0,z0,x1,z1]
+function dashRect(P, [x0, z0, x1, z1], W, Y, DASH, GAP) {
+  for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) dashLine(P, ax, az, bx, bz, W, Y, DASH, GAP);
+}
 
 /* zonas: se recalculan a partir de la posición de sus nodos */
 const zoneGroup = new T.Group(); scene.add(zoneGroup);
@@ -415,14 +859,7 @@ function buildZones() {
   clearGroup(zoneGroup); zoneBoxes = [];
   for (const z of ZONES) {
     const [x0, z0, x1, z1] = z.box = Model.zoneBox(z, byId); zoneBoxes.push(z.box);
-    const P = [], W = .07, Y = .012, DASH = .45, GAP = .3;
-    for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) {
-      const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, wx = -uz * W / 2, wz = ux * W / 2;
-      for (let s = 0; s < L; s += DASH + GAP) {
-        const e = Math.min(L, s + DASH), p = [ax + ux * s, az + uz * s], q = [ax + ux * e, az + uz * e];
-        quad(P, [p[0] - wx, Y, p[1] - wz], [p[0] + wx, Y, p[1] + wz], [q[0] + wx, Y, q[1] + wz], [q[0] - wx, Y, q[1] - wz]);
-      }
-    }
+    const P = []; dashRect(P, z.box, .07, .012);
     zoneGroup.add(quadsMesh(P, z.dm));
     const f = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), z.fm);
     f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, .006, (z0 + z1) / 2); zoneGroup.add(f);
@@ -436,8 +873,12 @@ function makeZoneLabels() {
     if (!z.label) continue;
     if (z.lab) { scene.remove(z.lab); z.lab.geometry.dispose(); z.lab.material.map.dispose(); z.lab.material.dispose(); }
     const c = document.createElement('canvas'), g = c.getContext('2d'), F = '800 120px Nunito, system-ui, sans-serif';
-    g.font = F; const w = Math.ceil(g.measureText(z.label).width) + 24; c.width = w; c.height = 160;
-    g.font = F; g.fillStyle = '#' + new T.Color(COL[z.tier]).getHexString(); g.fillText(z.label, 12, 124);
+    g.font = F; const w = Math.ceil(g.measureText(z.label).width) + 64; c.width = w; c.height = 160;
+    // fondo oscuro redondeado para que el nombre se lea sobre la cuadrícula, las flechas o los nodos
+    const hex = '#' + new T.Color(COL[z.tier]).getHexString(), R = 30;
+    g.beginPath(); g.moveTo(R + 3, 3); g.arcTo(w - 3, 3, w - 3, 157, R); g.arcTo(w - 3, 157, 3, 157, R); g.arcTo(3, 157, 3, 3, R); g.arcTo(3, 3, w - 3, 3, R); g.closePath();
+    g.fillStyle = 'rgba(10,10,12,.88)'; g.fill(); g.lineWidth = 4; g.strokeStyle = hex + '66'; g.stroke();
+    g.font = F; g.fillStyle = hex; g.fillText(z.label, 32, 124);
     const tex = new T.CanvasTexture(c); tex.anisotropy = 8;
     const PH = 2, PW = PH * w / 160;
     const m = new T.Mesh(new T.PlaneGeometry(PW, PH), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
@@ -470,83 +911,171 @@ function drawSrcTop(o) {
   g.fillText(o.t, 128, 134); o.tex.needsUpdate = true; dirty = true;
 }
 const edgeLine = new T.LineBasicMaterial({ color: 0xe6e6e6 });
-for (const n of NODES) {
-  const grp = new T.Group(); grp.userData.id = n.id;
+// materiales de cada nodo: se crean una vez y se reutilizan al cambiar su tamaño
+function nodeMats(n) {
+  if (n.mats) return n.mats;
+  if (n.kind === 'process') n.mats = { gray: new T.MeshLambertMaterial({ color: 0x8d929a }), top: null, topKey: '' };
+  else if (n.kind === 'database') {
+    const c = new T.Color(COL[n.tier]);
+    n.mats = { side: new T.MeshLambertMaterial({ color: c }), top: new T.MeshLambertMaterial({ color: c.clone().lerp(new T.Color(0xffffff), .35) }),
+      dark: new T.MeshBasicMaterial({ color: c.clone().multiplyScalar(.42) }), light: new T.MeshBasicMaterial({ color: c.clone().lerp(new T.Color(0xffffff), .6) }) };
+  } else {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const tex = new T.CanvasTexture(c); tex.anisotropy = 8; tex.center.set(.5, .5);
+    const o = { c, tex, t: n.icon }; srcTops.push(o); drawSrcTop(o);
+    n.mats = { side: new T.MeshLambertMaterial({ color: 0x2b2b31 }), top: new T.MeshBasicMaterial({ map: tex }) };
+  }
+  return n.mats;
+}
+// (re)construye la malla de un nodo con su tamaño actual
+function buildNodeMesh(n) {
+  const grp = n.grp, M = nodeMats(n);
+  if (n.pickMesh) { const k = pick.indexOf(n.pickMesh); if (k >= 0) pick.splice(k, 1); }
+  for (const c of [...grp.children]) { grp.remove(c); if (c.geometry) c.geometry.dispose(); }
+  let m;
   if (n.kind === 'process') {
-    const gray = new T.MeshLambertMaterial({ color: 0x8d929a });
-    const top = new T.MeshLambertMaterial({ map: engineTex(Math.max(1, Math.round(n.hx / n.hz)), Math.max(1, Math.round(n.hz / n.hx))) });
+    const tx = Math.max(1, Math.round(n.hx / n.hz)), tz = Math.max(1, Math.round(n.hz / n.hx)), key = tx + 'x' + tz;
+    if (M.topKey !== key) { if (M.top) { M.top.map.dispose(); M.top.dispose(); } M.top = new T.MeshLambertMaterial({ map: engineTex(tx, tz) }); M.topKey = key; }
     const geo = new T.BoxGeometry(n.vx * 2, n.ht, n.vz * 2);
-    const m = new T.Mesh(geo, [gray, gray, top, gray, gray, gray]); m.position.y = n.ht / 2; grp.add(m); pick.push(m);
+    m = new T.Mesh(geo, [M.gray, M.gray, M.top, M.gray, M.gray, M.gray]);
     const e = new T.LineSegments(new T.EdgesGeometry(geo), edgeLine); e.position.y = n.ht / 2; grp.add(e);
   } else if (n.kind === 'database') {
-    const c = new T.Color(COL[n.tier]);
-    const side = new T.MeshLambertMaterial({ color: c }), top = new T.MeshLambertMaterial({ color: c.clone().lerp(new T.Color(0xffffff), .35) });
-    const m = new T.Mesh(new T.CylinderGeometry(n.r, n.r, n.ht, 56, 1), [side, top, side]); m.position.y = n.ht / 2; grp.add(m); pick.push(m);
-    const dark = new T.MeshBasicMaterial({ color: c.clone().multiplyScalar(.42) }), light = new T.MeshBasicMaterial({ color: c.clone().lerp(new T.Color(0xffffff), .6) });
-    for (const [f, mat] of [[1 / 3, dark], [2 / 3, dark], [1, light], [0, dark]]) {
+    m = new T.Mesh(new T.CylinderGeometry(n.r, n.r, n.ht, 56, 1), [M.side, M.top, M.side]);
+    for (const [f, mat] of [[1 / 3, M.dark], [2 / 3, M.dark], [1, M.light], [0, M.dark]]) {
       const ring = new T.Mesh(new T.TorusGeometry(n.r + .005, n.hx >= 2 ? .06 : .045, 6, 72), mat); ring.rotation.x = Math.PI / 2; ring.position.y = n.ht * f; grp.add(ring);
     }
   } else {
-    const c = document.createElement('canvas'); c.width = c.height = 256; const tex = new T.CanvasTexture(c); tex.anisotropy = 8;
-    const o = { c, tex, t: n.icon }; srcTops.push(o); drawSrcTop(o);
-    const side = new T.MeshLambertMaterial({ color: 0x2b2b31 }), top = new T.MeshBasicMaterial({ map: tex });
     const geo = new T.BoxGeometry(n.vx * 2, n.ht, n.vz * 2);
-    const m = new T.Mesh(geo, [side, side, top, side, side, side]); m.position.y = n.ht / 2; grp.add(m); pick.push(m);
+    m = new T.Mesh(geo, [M.side, M.side, M.top, M.side, M.side, M.side]);
     const e = new T.LineSegments(new T.EdgesGeometry(geo), edgeLine); e.position.y = n.ht / 2; grp.add(e);
   }
-  scene.add(grp); n.grp = grp;
+  m.position.y = n.ht / 2; grp.add(m); pick.push(m); n.pickMesh = m;
+  n.meshKey = n.hx + ',' + n.hz; dirty = true;
 }
+function mountNode(n) {
+  const grp = new T.Group(); grp.userData.id = n.id;
+  scene.add(grp); n.grp = grp; buildNodeMesh(n);
+}
+// retira de la escena un nodo quitado (objetos añadidos en el visor)
+function unmountNode(n) {
+  if (!n.grp) return;
+  if (n.pickMesh) { const k = pick.indexOf(n.pickMesh); if (k >= 0) pick.splice(k, 1); }
+  clearGroup(n.grp); scene.remove(n.grp); n.grp = null; n.meshKey = '';
+  if (n.mats) {
+    const k = srcTops.findIndex(o => o.tex === (n.mats.top && n.mats.top.map)); if (k >= 0) srcTops.splice(k, 1);
+    for (const m of Object.values(n.mats)) if (m && m.dispose) { if (m.map) m.map.dispose(); m.dispose(); }
+    n.mats = null;
+  }
+  dirty = true;
+}
+for (const n of NODES) mountNode(n);
 
 /* ===== runtime/03-routes.js ===== */
 /* ---------- rutas: cintas planas, giros a 90°, puentes, punta de flecha y destellos de flujo ---------- */
-let routes = [], nBridges = 0, nRelax = 0, nUnrouted = 0;
+let routes = [], nBridges = 0, nRelax = 0, nTight = 0, nUnrouted = 0;
+// mientras se arrastra algo se enruta en una sola pasada (rápida); al soltar se hace el repaso completo,
+// que es el que da el mismo resultado que `isoflow check`
+let quickRoute = false;
 function routeAll() {
-  const r = Router.routeAll(NODES, edges);
-  routes = r.routes; nBridges = r.nBridges; nRelax = r.nRelax; nUnrouted = r.unrouted.length;
+  const r = Router.routeAll(NODES, edges, { soft: Model.zoneLabelBoxes(ZONES, byId), passes: quickRoute ? 0 : undefined });
+  routes = r.routes; nBridges = r.nBridges; nRelax = r.nRelax; nTight = r.nTight; nUnrouted = r.unrouted.length;
 }
 const routeGroup = new T.Group(); scene.add(routeGroup);
 const casingMat = new T.MeshBasicMaterial({ color: COL.bg, side: T.DoubleSide });
 const flowT = { value: 0 };
 const FLOW_VS = 'attribute float dist;varying float vD;void main(){vD=dist;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
-const FLOW_FS = 'uniform vec3 color;uniform float t;uniform float amp;varying float vD;void main(){float k=fract((vD-t)/3.0);float p=smoothstep(0.0,0.42,k)*(1.0-smoothstep(0.42,0.47,k));gl_FragColor=vec4(color+(vec3(1.0)-color)*0.55*p*amp,1.0);}';
+// destello: aclara las flechas de color y oscurece las claras (en una flecha blanca un destello blanco no se vería)
+const FLOW_FS = 'uniform vec3 color;uniform float t;uniform float amp;varying float vD;void main(){float k=fract((vD-t)/3.0);float p=smoothstep(0.0,0.42,k)*(1.0-smoothstep(0.42,0.47,k));'
+  + 'float lum=dot(color,vec3(0.299,0.587,0.114));float light=step(0.75,lum);'
+  + 'vec3 tgt=mix(vec3(1.0),vec3(0.07,0.07,0.09),light);float s=mix(0.55,0.8,light);'
+  + 'gl_FragColor=vec4(mix(color,tgt,s*p*amp),1.0);}';
 let oldMats = [];
+/* geometría de una cinta: media anchura, altura sobre el suelo, puente (alto y media longitud), punta de flecha (largo y
+   medio ancho) y radio de un giro suelto; en un mazo, cada carril hacia fuera suma 1 al radio (arcos concéntricos) */
+const HW = .085, RY = .03, BH = .5, BL = .42, AL = .62, AW = .3, R0 = .5, R_NEST = 3;
 function buildRoutes() {
   clearGroup(routeGroup); for (const m of oldMats) m.dispose(); oldMats = [];
+  const key = (x, z) => x + ',' + z, unit = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / L, (b[1] - a[1]) / L, L]; };
+  // esquinas de cada ruta (sin los puntos intermedios de los tramos rectos) y dónde gira cada una
+  const crossAt = new Set(), cornerAt = new Map();
   for (const r of routes) {
-    const P = [], C = [], Dd = [], HW = .085, Y = .03, BH = .5, BL = .42, AL = .62, AW = .3; let D = 0;
     const cs = [r.pts[0]];
     for (let k = 1; k < r.pts.length - 1; k++) {
       const a = r.pts[k - 1], b = r.pts[k], c = r.pts[k + 1];
       const col = (a[0] === b[0] && b[0] === c[0]) || (a[1] === b[1] && b[1] === c[1]); if (!col) cs.push(b);
     }
     cs.push(r.pts[r.pts.length - 1]);
-    const pts = cs.filter((p, k) => k === 0 || Math.hypot(p[0] - cs[k - 1][0], p[1] - cs[k - 1][1]) > 1e-6);
-    r.poly = pts;
-    const last = pts.length - 2;
-    for (let k = 0; k <= last; k++) {
-      const A = pts[k], B = pts[k + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, wx = -uz * HW, wz = ux * HW;
-      const s0 = k === 0 ? 0 : -HW, s1 = k === last ? L - AL * .6 : L + HW;
+    r.cs = cs.filter((p, k) => k === 0 || Math.hypot(p[0] - cs[k - 1][0], p[1] - cs[k - 1][1]) > 1e-6);
+    for (const b of r.bridges) crossAt.add(key(b[0], b[1]));
+    r.turns = [];
+    for (let k = 1; k < r.cs.length - 1; k++) {
+      const [ux, uz] = unit(r.cs[k - 1], r.cs[k]), [vx, vz] = unit(r.cs[k], r.cs[k + 1]);
+      // hacia dentro del giro: −u + v; dos giros «iguales» recorren la misma L, en un sentido o en el contrario
+      const t = { ix: Math.round(vx - ux), iz: Math.round(vz - uz), x: Math.round(r.cs[k][0]), z: Math.round(r.cs[k][1]) };
+      r.turns[k] = t; const kk = key(t.x, t.z); if (!cornerAt.has(kk)) cornerAt.set(kk, []); cornerAt.get(kk).push(t);
+    }
+  }
+  for (const r of routes) {
+    const cs = r.cs, m = cs.length - 1, rad = new Array(m + 1).fill(0);
+    // radio de cada giro: lo que pide su sitio en el mazo, recortado por la longitud de sus tramos y por los cruces
+    for (let k = 1; k < m; k++) {
+      const t = r.turns[k]; let lvl = 0;
+      while (lvl < R_NEST && (cornerAt.get(key(t.x + (lvl + 1) * t.ix, t.z + (lvl + 1) * t.iz)) || []).some(o => o.ix === t.ix && o.iz === t.iz)) lvl++;
+      let want = R0 + lvl;
+      for (const [o, far, endCut] of [[cs[k - 1], k - 1 === 0, 0], [cs[k + 1], k + 1 === m, AL]]) {
+        const [dx, dz, L] = unit(cs[k], o);
+        if (far) want = Math.min(want, L - endCut - .05);
+        for (let s = 1; s <= Math.min(L, want + 1); s++) if (crossAt.has(key(Math.round(cs[k][0] + dx * s), Math.round(cs[k][1] + dz * s)))) { want = Math.min(want, s - BL - .04); break; }
+      }
+      rad[k] = want;
+    }
+    for (let k = 1; k < m - 1; k++) {          // dos giros seguidos se reparten el tramo que los une
+      const L = unit(cs[k], cs[k + 1])[2]; if (rad[k] + rad[k + 1] <= L) continue;
+      if (Math.min(rad[k], rad[k + 1]) > L / 2) rad[k] = rad[k + 1] = L / 2;
+      else if (rad[k] < rad[k + 1]) rad[k + 1] = L - rad[k]; else rad[k] = L - rad[k + 1];
+    }
+    for (let k = 1; k < m; k++) if (rad[k] < .12) rad[k] = 0;   // sin sitio para un arco: esquina viva
+
+    // eje de la cinta: tramos rectos (con la joroba de los puentes) unidos por arcos
+    const line = [];
+    const put = (x, z, y) => { const q = line[line.length - 1]; if (!q || Math.hypot(q[0] - x, q[2] - z) > 1e-5) line.push([x, y, z]); };
+    let tip = cs[m], tu = [1, 0];
+    for (let k = 0; k < m; k++) {
+      const A = cs[k], B = cs[k + 1], [ux, uz, L] = unit(A, B);
+      const s0 = rad[k], s1 = k === m - 1 ? L - AL * .6 : L - rad[k + 1];
       const cen = r.bridges.filter(p => { const t = (p[0] - A[0]) * ux + (p[1] - A[1]) * uz; return t > 0 && t < L && Math.abs((p[0] - A[0]) * uz - (p[1] - A[1]) * ux) < 1e-6; })
         .map(p => (p[0] - A[0]) * ux + (p[1] - A[1]) * uz).sort((a, b) => a - b);
-      const sm = [[s0, 0]];
-      for (const c of cen) for (let t = 0; t <= 16; t++) { const f = t / 16; sm.push([c - BL + 2 * BL * f, BH * (1 - Math.cos(2 * Math.PI * f)) / 2]); }
-      sm.push([s1, 0]);
-      for (let t = 0; t < sm.length - 1; t++) {
-        const [sa, ya] = sm[t], [sb, yb] = sm[t + 1]; if (sb <= sa) continue;
-        const pa = [A[0] + ux * sa, A[1] + uz * sa], pb = [A[0] + ux * sb, A[1] + uz * sb];
-        quad(P, [pa[0] - wx, Y + ya, pa[1] - wz], [pa[0] + wx, Y + ya, pa[1] + wz], [pb[0] + wx, Y + yb, pb[1] + wz], [pb[0] - wx, Y + yb, pb[1] - wz]);
-        Dd.push(D + sa, D + sa, D + sb, D + sa, D + sb, D + sb);
-        if (ya > 0 || yb > 0) {      // borde oscuro bajo el puente para separarlo de la línea que cruza
-          const k2 = (HW + .07) / HW;
-          quad(C, [pa[0] - wx * k2, Y + ya - .025, pa[1] - wz * k2], [pa[0] + wx * k2, Y + ya - .025, pa[1] + wz * k2], [pb[0] + wx * k2, Y + yb - .025, pb[1] + wz * k2], [pb[0] - wx * k2, Y + yb - .025, pb[1] - wz * k2]);
-        }
-      }
-      if (k === last) {
-        const tip = B, bx = B[0] - ux * AL, bz = B[1] - uz * AL, px = -uz * AW, pz = ux * AW, ya = Y + .004;
-        P.push(tip[0], ya, tip[1], bx + px, ya, bz + pz, bx - px, ya, bz - pz); Dd.push(D + L, D + L - AL, D + L - AL);
-      }
-      D += L;
+      put(A[0] + ux * s0, A[1] + uz * s0, 0);
+      for (const c of cen) for (let t = 0; t <= 16; t++) { const f = t / 16, sa = c - BL + 2 * BL * f; if (sa > s0 && sa < s1) put(A[0] + ux * sa, A[1] + uz * sa, BH * (1 - Math.cos(2 * Math.PI * f)) / 2); }
+      put(A[0] + ux * s1, A[1] + uz * s1, 0);
+      if (k === m - 1) { tu = [ux, uz]; break; }
+      const R = rad[k + 1]; if (!R) continue;
+      const [vx, vz] = unit(B, cs[k + 2]), cx = B[0] - ux * R + vx * R, cz = B[1] - uz * R + vz * R, N = Math.max(5, Math.ceil(R * 9));
+      for (let t = 1; t < N; t++) { const th = Math.PI / 2 * t / N, sn = Math.sin(th), cn = Math.cos(th); put(cx + ux * R * sn - vx * R * cn, cz + uz * R * sn - vz * R * cn, 0); }
     }
+    // la cinta: en cada punto, el ancho se abre en la bisectriz de los dos tramos que se juntan (inglete)
+    const P = [], C = [], Dd = [], n = line.length, off = [], dist = [0];
+    for (let i = 0; i < n; i++) {
+      const a = line[Math.max(0, i - 1)], b = line[i], c = line[Math.min(n - 1, i + 1)];
+      const t1 = i > 0 ? unit([a[0], a[2]], [b[0], b[2]]) : null, t2 = i < n - 1 ? unit([b[0], b[2]], [c[0], c[2]]) : null;
+      const n1 = t1 ? [-t1[1], t1[0]] : [-t2[1], t2[0]], n2 = t2 ? [-t2[1], t2[0]] : n1;
+      let mx = n1[0] + n2[0], mz = n1[1] + n2[1]; const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml;
+      const k = HW / Math.max(.5, mx * n1[0] + mz * n1[1]);
+      off.push([mx * k, mz * k]); if (i) dist.push(dist[i - 1] + t1[2]);
+    }
+    for (let i = 0; i < n - 1; i++) {
+      const a = line[i], b = line[i + 1], oa = off[i], ob = off[i + 1], ya = RY + a[1], yb = RY + b[1];
+      quad(P, [a[0] - oa[0], ya, a[2] - oa[1]], [a[0] + oa[0], ya, a[2] + oa[1]], [b[0] + ob[0], yb, b[2] + ob[1]], [b[0] - ob[0], yb, b[2] - ob[1]]);
+      Dd.push(dist[i], dist[i], dist[i + 1], dist[i], dist[i + 1], dist[i + 1]);
+      if (a[1] > 0 || b[1] > 0) {      // borde oscuro bajo el puente para separarlo de la línea que cruza
+        const k2 = (HW + .07) / HW;
+        quad(C, [a[0] - oa[0] * k2, ya - .025, a[2] - oa[1] * k2], [a[0] + oa[0] * k2, ya - .025, a[2] + oa[1] * k2], [b[0] + ob[0] * k2, yb - .025, b[2] + ob[1] * k2], [b[0] - ob[0] * k2, yb - .025, b[2] - ob[1] * k2]);
+      }
+    }
+    { // punta de flecha
+      const bx = tip[0] - tu[0] * AL, bz = tip[1] - tu[1] * AL, px = -tu[1] * AW, pz = tu[0] * AW, ya = RY + .004, De = dist[n - 1];
+      P.push(tip[0], ya, tip[1], bx + px, ya, bz + pz, bx - px, ya, bz - pz); Dd.push(De + AL * .6, De - AL * .4, De - AL * .4);
+    }
+    r.poly = line.map(p => [p[0], p[2]]); r.poly.push(tip);   // eje dibujado: lo usan la selección y los puntos de paso
     r.col = new T.Color(COL[Model.edgeTier(r.a, r.b, r.e)]); r.dim = r.col.clone().lerp(new T.Color(COL.bg), .78);
     r.mat = new T.ShaderMaterial({ uniforms: { color: { value: r.col.clone() }, amp: { value: 1 }, t: flowT }, vertexShader: FLOW_VS, fragmentShader: FLOW_FS, side: T.DoubleSide });
     oldMats.push(r.mat);
@@ -563,10 +1092,54 @@ const hMat = new T.MeshBasicMaterial({ color: 0xf2f2f2, depthTest: false }), hBa
 function addHandle(x, z, geo, mat) {
   for (const [g, m, o] of [[hBack, hBackMat, 20], [geo, mat, 21]]) { const h = new T.Mesh(g, m); h.rotation.x = -Math.PI / 2; h.position.set(x, .08, z); h.renderOrder = o; handleGroup.add(h); }
 }
+/* asas de tamaño: un cuadrado en las tres esquinas visibles del nodo seleccionado. La cámara mira siempre desde +x+z,
+   así que la esquina −x−z queda detrás del nodo y su asa taparía la cara superior (y robaría los clics al nodo). */
+const SIZE_OUT = .35;                                        // separación entre el borde visible y el asa
+const hSq = new T.PlaneGeometry(.36, .36), hSqBack = new T.PlaneGeometry(.52, .52);
+const sizeCorners = n => [[1, 1], [1, -1], [-1, 1]].map(([sx, sz]) => ({ sx, sz, x: n.x + sx * (n.vx + SIZE_OUT), z: n.z + sz * (n.vz + SIZE_OUT) }));
+function addSquare(x, z) {
+  for (const [g, m, o] of [[hSqBack, hBackMat, 20], [hSq, hMat, 21]]) { const h = new T.Mesh(g, m); h.rotation.x = -Math.PI / 2; h.position.set(x, .08, z); h.renderOrder = o; handleGroup.add(h); }
+}
+/* margen de colisión: mientras se mueve o redimensiona un nodo se ve el área que reserva (su medio tamaño + MIN_GAP/2
+   por lado), y la de los nodos cercanos. Dos nodos chocan justo cuando sus márgenes se solapan (Router.canPlace),
+   así que los márgenes pueden tocarse pero no montarse. Los que bloquean el último intento se ven en rojo. */
+const marginGroup = new T.Group(); scene.add(marginGroup);
+const M_HALF = Router.MIN_GAP / 2, M_NEAR = 6, M_BLOCK = 0xff6161;   // M_NEAR: holgura (celdas) hasta la que un vecino aún se muestra
+const marginBox = (n, x = n.x, z = n.z, hx = n.hx, hz = n.hz) => [x - hx - M_HALF, z - hz - M_HALF, x + hx + M_HALF, z + hz + M_HALF];
+// nodos con los que chocaría n en (x,z) con medio tamaño (hx,hz)
+const blockersAt = (n, x, z, hx = n.hx, hz = n.hz) => NODES.filter(m => m !== n && Math.abs(x - m.x) < hx + m.hx + Router.MIN_GAP && Math.abs(z - m.z) < hz + m.hz + Router.MIN_GAP);
+let marginMats = [], marginKey = '';
+// solid: contorno continuo (el nodo que se mueve), para no confundirlo con el discontinuo de las zonas
+function addMargin(box, color, k, solid) {
+  const line = new T.MeshBasicMaterial({ color, transparent: true, opacity: .9 * k, depthWrite: false, side: T.DoubleSide });
+  const fillM = new T.MeshBasicMaterial({ color, transparent: true, opacity: .1 * k, depthWrite: false });
+  marginMats.push(line, fillM);
+  const P = []; if (solid) dashRect(P, box, .07, .016, 1e9, 0); else dashRect(P, box, .06, .016, .3, .22); marginGroup.add(quadsMesh(P, line));
+  const [x0, z0, x1, z1] = box, f = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), fillM);
+  f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, .009, (z0 + z1) / 2); marginGroup.add(f);
+}
+// n: nodo que se mueve (null quita los márgenes) · block: nodos que han impedido el último movimiento
+function showMargins(n, block = []) {
+  const key = n ? [n.id, n.x, n.z, n.hx, n.hz, ...block.map(m => m.id)].join() : '';
+  if (key === marginKey) return; marginKey = key;
+  clearGroup(marginGroup); for (const m of marginMats) m.dispose(); marginMats = []; dirty = true;
+  if (!n) return;
+  const bl = new Set(block);
+  addMargin(marginBox(n), bl.size ? M_BLOCK : COL[n.tier], 1, true);
+  for (const m of NODES) {
+    if (m === n) continue;
+    // holgura entre los dos márgenes (0 = se tocan): cuanto más cerca, más visible
+    const gap = Math.max(Math.abs(n.x - m.x) - n.hx - m.hx - Router.MIN_GAP, Math.abs(n.z - m.z) - n.hz - m.hz - Router.MIN_GAP);
+    if (bl.has(m)) addMargin(marginBox(m), M_BLOCK, 1);
+    else if (gap < M_NEAR) addMargin(marginBox(m), COL[m.tier], .3 + .5 * (1 - Math.max(0, gap) / M_NEAR));
+  }
+}
 let wpMats = [];
-function showHandles(e) {
+// e: flecha cuyas asas se muestran · n: nodo seleccionado (asas de tamaño)
+function showHandles(e, n) {
   for (const c of [...handleGroup.children]) handleGroup.remove(c);
   for (const m of wpMats) m.dispose(); wpMats = [];
+  if (n) for (const c of sizeCorners(n)) addSquare(c.x, c.z);
   const r = e && routes.find(r => r.e === e); if (!r) { dirty = true; return; }
   const a = r.pts[0], b = r.pts[r.pts.length - 1];
   addHandle(a[0], a[1], e.sp ? hDisk : hRing, hMat);
@@ -579,38 +1152,53 @@ function showHandles(e) {
 /* ===== runtime/04-view.js ===== */
 /* ---------- etiquetas HTML sobre los nodos ---------- */
 const labels = [];
-for (const n of NODES) {
-  if (!n.label) continue;
-  const el = document.createElement('div'); el.className = 'lb'; el.textContent = n.label;
+function mountLabel(n) {
+  // un nodo sin texto propio (lo nombra su zona) lleva una etiqueta vacía: solo se ve, con el candado, si está bloqueado
+  const el = document.createElement('div'); el.className = n.label ? 'lb' : 'lb bare'; el.textContent = n.label || '';
   el.style.color = '#' + new T.Color(COL[n.tier]).getHexString();
   labelsEl.appendChild(el);
-  labels.push({ id: n.id, el, pos: new T.Vector3() });
+  labels.push({ id: n.id, n, el, pos: new T.Vector3() });
 }
+for (const n of NODES) mountLabel(n);
 let nb = {};
 
 /* ---------- reconstrucción tras cualquier cambio ---------- */
 const statsEl = document.getElementById('stats');
 function rebuild() {
-  for (const n of NODES) n.grp.position.set(n.x, 0, n.z);
-  for (const L of labels) { const n = byId[L.id]; L.pos.set(n.x, n.ht + .35, n.z); }
+  // objetos añadidos o quitados desde el último dibujo (menú contextual, deshacer, cargar un diseño)
+  for (const n of retired) unmountNode(n); retired = [];
+  for (let i = labels.length - 1; i >= 0; i--) if (byId[labels[i].id] !== labels[i].n) { labels[i].el.remove(); labels.splice(i, 1); }
+  for (const n of NODES) { if (!n.grp) mountNode(n); if (!labels.some(L => L.n === n)) mountLabel(n); }
+  for (const L of labels) { const n = byId[L.id]; if (n.added && L.el.textContent !== n.label) L.el.textContent = n.label; }
+  for (const n of NODES) { if (n.meshKey !== n.hx + ',' + n.hz) buildNodeMesh(n); n.grp.position.set(n.x, 0, n.z); }
+  for (const L of labels) { const n = byId[L.id]; L.pos.set(n.x, n.ht + .35, n.z); L.el.classList.toggle('locked', n.lock); }
   buildZones(); routeAll(); buildRoutes();
   nb = {}; for (const n of NODES) nb[n.id] = new Set([n.id]);
   for (const r of routes) { nb[r.a.id].add(r.b.id); nb[r.b.id].add(r.a.id); }
   statsEl.textContent = routes.length + ' ' + TXT.routes + ' · ' + nBridges + ' ' + TXT.bridges + (nRelax ? ' · ' + nRelax + ' ' + TXT.relaxed : '') + (nUnrouted ? ' · ' + nUnrouted + ' ' + TXT.unrouted : '');
   // estado legible por `isoflow shot` y por pruebas
-  Object.assign(document.body.dataset, { isoflow: 'ready', routes: routes.length, bridges: nBridges, relaxed: nRelax, unrouted: nUnrouted });
+  Object.assign(document.body.dataset, { isoflow: 'ready', routes: routes.length, bridges: nBridges, relaxed: nRelax, tight: nTight, unrouted: nUnrouted });
   focus();
+  if (!infoEl.hidden) renderInfo();
 }
 
 /* ---------- cámara: isométrica fija, desplazamiento y zoom ---------- */
+// el: elevación de la cámara · az: rumbo horizontal desde el que mira (π/4 = desde +x+z, el isométrico clásico).
+// La vista superior gira 45° (az 0, desde +x): la cuadrícula queda recta en pantalla y los nombres de zona, en horizontal.
 const ISO = Math.atan(Math.SQRT1_2), TOP = Math.PI / 2, VH = 34;
-const st = { tx: 0, tz: 0, zoom: 1, el: ISO };
+const VIEWS = { iso: { el: ISO, az: Math.PI / 4 }, top: { el: TOP, az: 0 } };
+let view = 'iso';
+const st = { tx: 0, tz: 0, zoom: 1, ...VIEWS.iso };
+// ejes del suelo que se ven hacia la derecha y hacia arriba en pantalla con el rumbo az
+const camRight = az => new T.Vector3(Math.sin(az), 0, -Math.cos(az)), camUp = az => new T.Vector3(-Math.cos(az), 0, -Math.sin(az));
 let anim = null;
 const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function applyCam() {
   const c = Math.cos(st.el), s = Math.sin(st.el), D = 200;
-  cam.position.set(st.tx + D * c * Math.SQRT1_2, D * s, st.tz + D * c * Math.SQRT1_2);
-  cam.up.set(-1, 0, -1).normalize(); cam.lookAt(st.tx, 0, st.tz);
+  cam.position.set(st.tx + D * c * Math.cos(st.az), D * s, st.tz + D * c * Math.sin(st.az));
+  cam.up.copy(camUp(st.az)); cam.lookAt(st.tx, 0, st.tz);
+  // el texto de las fuentes gira con la cámara: inclinado en isométrica, horizontal en la vista superior
+  const rot = (VIEWS.iso.az - st.az) * 2; for (const o of srcTops) o.tex.rotation = rot;
   cam.zoom = st.zoom; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 }
 const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0), ndc = new T.Vector2();
@@ -620,34 +1208,129 @@ const ppu = () => renderer.domElement.clientHeight / ((cam.top - cam.bottom) / c
 const clampZ = z => Math.min(12, Math.max(.25, z));
 function zoomAt(cx, cy, f) { const g0 = groundAt(cx, cy); st.zoom = clampZ(st.zoom * f); const g1 = groundAt(cx, cy); st.tx += g0.x - g1.x; st.tz += g0.z - g1.z; dirty = true; }
 // encuadre que muestra todo el diagrama dejando sitio a la cabecera y al pie
-function fit(el) {
+// want: vista de VIEWS (por defecto, la actual)
+function fit(want = VIEWS[view]) {
+  const { el, az } = want;
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (const b of zoneBoxes) { x0 = Math.min(x0, b[0]); z0 = Math.min(z0, b[1]); x1 = Math.max(x1, b[2]); z1 = Math.max(z1, b[3]); }
   for (const n of NODES) { x0 = Math.min(x0, n.x - 2); x1 = Math.max(x1, n.x + 2); z0 = Math.min(z0, n.z - 2); z1 = Math.max(z1, n.z + 2); }
-  const keep = { ...st }; st.tx = (x0 + x1) / 2; st.tz = (z0 + z1) / 2; st.el = el; st.zoom = 1; applyCam();
+  const keep = { ...st }; st.tx = (x0 + x1) / 2; st.tz = (z0 + z1) / 2; st.el = el; st.az = az; st.zoom = 1; applyCam();
   let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; const v = new T.Vector3();
   for (const X of [x0 - 2, x1]) for (const Z of [z0 - 2, z1]) for (const Yy of [0, 2.8]) { v.set(X, Yy, Z).applyMatrix4(cam.matrixWorldInverse); a = Math.min(a, v.x); b = Math.max(b, v.x); c = Math.min(c, v.y); d = Math.max(d, v.y); }
   const vw = cam.right - cam.left, vh = cam.top - cam.bottom, top = 86, bot = 40, hp = renderer.domElement.clientHeight || 1;
   const zoom = clampZ(Math.min(vw / (b - a), vh * (1 - (top + bot) / hp) / (d - c)) * .94);
   const mx = (a + b) / 2, my = (c + d) / 2;
-  const r = new T.Vector3(1, 0, -1).normalize(), up = new T.Vector3(-1, 0, -1).normalize(), sn = Math.max(.2, Math.sin(el));
+  const r = camRight(az), up = camUp(az), sn = Math.max(.2, Math.sin(el));
   const shiftY = my + ((top - bot) / 2) / hp * vh / zoom;
-  const res = { tx: st.tx + r.x * mx + up.x * shiftY / sn, tz: st.tz + r.z * mx + up.z * shiftY / sn, zoom, el };
+  const res = { tx: st.tx + r.x * mx + up.x * shiftY / sn, tz: st.tz + r.z * mx + up.z * shiftY / sn, zoom, el, az };
   Object.assign(st, keep); return res;
 }
 function tweenTo(to, ms) {
   if (reduce || !ms) { Object.assign(st, to); anim = null; dirty = true; return; }
   anim = { from: { ...st }, to: { ...st, ...to }, t0: performance.now(), ms };
 }
-function setViewBtns(el) { document.getElementById('bIso').setAttribute('aria-pressed', String(el === ISO)); document.getElementById('bTop').setAttribute('aria-pressed', String(el === TOP)); }
-document.getElementById('bIso').onclick = () => { setViewBtns(ISO); tweenTo({ el: ISO }, 450); };
-document.getElementById('bTop').onclick = () => { setViewBtns(TOP); tweenTo({ el: TOP }, 450); };
-document.getElementById('bReset').onclick = () => { setViewBtns(ISO); sel = null; hov = null; focus(); tweenTo(fit(ISO), 550); };
+/* ---------- vista isométrica / superior: un conmutador junto al menú, siempre a mano ---------- */
+const bView = document.getElementById('bView');
+// si el encuadre es el de «ver todo» (no se ha desplazado ni acercado), la otra vista también lo encuadra todo;
+// si no, gira sobre el centro de la pantalla y conserva el zoom
+function setView(v, ms = 450) {
+  const f = fit(), whole = !anim && Math.hypot(st.tx - f.tx, st.tz - f.tz) < .5 && Math.abs(st.zoom / f.zoom - 1) < .03;
+  view = v; bView.setAttribute('aria-pressed', String(v === 'top'));
+  tweenTo(whole ? fit(VIEWS[v]) : VIEWS[v], ms);
+}
+bView.onclick = () => { closeMenu(); setView(view === 'top' ? 'iso' : 'top'); };
+/* ---------- menú (hamburguesa) con los botones de vista, deshacer y diseños ---------- */
+const bMenu = document.getElementById('bMenu'), menuEl = document.getElementById('menu');
+function openMenu() { menuEl.hidden = false; bMenu.setAttribute('aria-expanded', 'true'); }
+function closeMenu(refocus) { if (menuEl.hidden) return; menuEl.hidden = true; bMenu.setAttribute('aria-expanded', 'false'); if (refocus) bMenu.focus(); }
+bMenu.onclick = () => menuEl.hidden ? openMenu() : closeMenu();
+// una acción cierra el menú, salvo Deshacer, que se puede pulsar varias veces seguidas
+menuEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.id !== 'bUndo') closeMenu(); });
+document.addEventListener('pointerdown', e => { if (!menuEl.hidden && !e.target.closest('nav')) closeMenu(); });
+menuEl.addEventListener('focusout', e => { if (!menuEl.hidden && e.relatedTarget && !e.relatedTarget.closest('nav')) closeMenu(); });
+
+document.getElementById('bReset').onclick = () => { view = 'iso'; bView.setAttribute('aria-pressed', 'false'); sel = null; hov = null; focus(); tweenTo(fit(VIEWS.iso), 550); };
+
+/* ---------- panel de detalles de un nodo (doble clic, botón «Detalles» o Intro) ---------- */
+const infoEl = document.getElementById('info'), infoName = document.getElementById('infoName'), infoSw = document.getElementById('infoSw'),
+  infoKind = document.getElementById('infoKind'), infoDesc = document.getElementById('infoDesc'), infoDl = document.getElementById('infoDl'),
+  infoMsg = document.getElementById('infoMsg');
+let infoId = null;
+const hexOf = tier => '#' + new T.Color(COL[tier]).getHexString();
+function openInfo(id) {
+  infoId = id; infoMsg.textContent = '';
+  infoEl.style.top = Math.round(document.querySelector('header').getBoundingClientRect().bottom + 10) + 'px';
+  infoEl.hidden = false; document.body.classList.add('info-open'); focus(); renderInfo(); infoEl.focus();
+}
+function closeInfo() { if (infoEl.hidden) return; infoEl.hidden = true; document.body.classList.remove('info-open'); infoId = null; focus(); stage.focus(); }
+document.getElementById('infoX').onclick = closeInfo;
+function renderInfo() {
+  const n = byId[infoId]; if (!n) { closeInfo(); return; }
+  infoSw.style.background = hexOf(n.tier);
+  infoName.textContent = nameOf(n);
+  infoKind.textContent = (TXT['kind_' + n.kind] || n.kind) + (n.label && n.name && n.name !== n.label ? ' · ' + n.name : '');
+  const desc = n.description || ''; infoDesc.textContent = desc || TXT.noDesc; infoDesc.classList.toggle('none', !desc);
+  infoDl.textContent = '';
+  const row = (k, v) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; if (typeof v === 'string') dd.textContent = v; else dd.append(v); infoDl.append(dt, dd); };
+  // enlaces a los nodos vecinos: seleccionan ese nodo y muestran sus detalles
+  const links = ids => {
+    const box = document.createElement('div'); box.className = 'links';
+    if (!ids.length) { box.textContent = '—'; return box; }
+    for (const id of ids) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = nameOf(byId[id]); b.style.color = hexOf(byId[id].tier);
+      b.onclick = () => { sel = { t: 'node', id }; focus(); openInfo(id); };
+      box.append(b);
+    }
+    return box;
+  };
+  const uniq = a => [...new Set(a)];
+  if (n.kind === 'source') row(TXT.icon, n.icon);
+  row(TXT.tier, n.tier);
+  row(TXT.size, sizeStepper(n));
+  const zs = ZONES.filter(z => z.members.includes(n.id)).map(z => z.label).filter(Boolean);
+  if (zs.length) row(TXT.zone, zs.join(', '));
+  row(TXT.inputs, links(uniq(edges.filter(e => e.b === n.id).map(e => e.a))));
+  row(TXT.outputs, links(uniq(edges.filter(e => e.a === n.id).map(e => e.b))));
+  // posición y candado: un nodo bloqueado no lo mueve «Ordenar» (a mano sí se puede)
+  const pos = document.createElement('div'); pos.className = 'step';
+  const xy = document.createElement('span'); xy.textContent = 'x ' + n.x + ' · z ' + n.z; xy.style.color = 'inherit';
+  const lk = document.createElement('button'); lk.type = 'button'; lk.className = 'lockb'; lk.style.width = 'auto'; lk.style.padding = '0 12px'; lk.style.fontSize = '14px';
+  lk.setAttribute('aria-pressed', String(n.lock)); lk.textContent = n.lock ? TXT.locked : TXT.lock; lk.title = TXT.lockHelp;
+  lk.onclick = () => { const before = snap(); n.lock = !n.lock; commit(before); rebuild(); infoDl.querySelector('.lockb').focus(); };
+  pos.append(xy, lk); row(TXT.position, pos);
+}
+// botones − / + para el tamaño (también sirven con teclado y en pantallas táctiles)
+function sizeStepper(n) {
+  const box = document.createElement('div');
+  const axis = (label, get, set, less, more) => {
+    const w = document.createElement('div'); w.className = 'step';
+    const sp = document.createElement('span'); sp.textContent = label;
+    const o = document.createElement('output'); o.textContent = 2 * get() + 1;
+    const mk = (txt, aria, d) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-label', aria); b.disabled = get() + d < 1 || get() + d > Model.MAX_HALF; b.onclick = () => {
+      const ok = set(get() + d); renderInfo(); infoMsg.textContent = ok ? '' : TXT.noRoom;
+      // el panel se ha redibujado: devuelve el foco al mismo botón (o a su pareja si ya no se puede seguir)
+      const bs = [...infoDl.querySelectorAll('.step button')], k = bs.findIndex(x => x.getAttribute('aria-label') === aria);
+      const again = bs[k] && !bs[k].disabled ? bs[k] : bs[k + (d > 0 ? -1 : 1)]; if (again) again.focus();
+    }; return b; };
+    w.append(sp, mk('−', less, -1), o, mk('+', more, 1)); return w;
+  };
+  const step = (hx, hz) => { const before = snap(); const ok = resizeNode(n, hx, hz); if (ok) commit(before); return ok; };
+  if (n.kind === 'database') box.append(axis(TXT.diameter, () => n.hx, v => step(v, v), TXT.smaller, TXT.bigger));
+  else {
+    box.style.display = 'grid'; box.style.gap = '6px';
+    box.append(axis(TXT.width, () => n.hx, v => step(v, n.hz), TXT.narrower, TXT.wider), axis(TXT.depth, () => n.hz, v => step(n.hx, v), TXT.shallower, TXT.deeper));
+  }
+  return box;
+}
 
 /* ===== runtime/05-edit.js ===== */
 /* ---------- selección y resaltado ---------- */
 let hov = null, sel = null; // {t:'node',id} | {t:'edge',e}
-const editEl = document.getElementById('edit'), editTxt = document.getElementById('editTxt'), bAutoEl = document.getElementById('bAuto');
+// «Ordenar» (07-tidy.js): estado anterior a una propuesta que se está viendo, y búsqueda en curso
+let tidyBefore = null, tidyRun = null;
+// menú contextual: link = flecha nueva que se está tendiendo desde un nodo · note = aviso breve en la barra inferior
+let link = null, note = '', noteTimer = 0;
+const editEl = document.getElementById('edit'), editTxt = document.getElementById('editTxt'), bAutoEl = document.getElementById('bAuto'), bInfoEl = document.getElementById('bInfo');
 function focus() {
   if (sel && sel.t === 'edge' && !edges.includes(sel.e)) sel = null;
   const f = sel || hov;
@@ -657,19 +1340,26 @@ function focus() {
   }
   const lit = !f ? null : f.t === 'node' ? nb[f.id] : new Set([f.e.a, f.e.b]);
   for (const L of labels) L.el.classList.toggle('off', !!lit && !lit.has(L.id));
-  showHandles(f && f.t === 'edge' ? f.e : null);
-  if (sel && sel.t === 'edge') { editTxt.textContent = nameOf(byId[sel.e.a]) + ' → ' + nameOf(byId[sel.e.b]); bAutoEl.hidden = false; editEl.hidden = false; }
-  else if (sel && sel.t === 'node') { editTxt.textContent = nameOf(byId[sel.id]) + ' · ' + TXT.nodeHint; bAutoEl.hidden = true; editEl.hidden = false; }
+  const sn = sel && sel.t === 'node' ? byId[sel.id] : null;
+  showHandles(f && f.t === 'edge' ? f.e : null, sn);
+  if (link || note) { editTxt.textContent = link ? TXT.linkHint : note; bAutoEl.hidden = true; bInfoEl.hidden = true; editEl.hidden = false; }
+  else if (sel && sel.t === 'edge') { editTxt.textContent = nameOf(byId[sel.e.a]) + ' → ' + nameOf(byId[sel.e.b]); bAutoEl.hidden = false; bInfoEl.hidden = true; editEl.hidden = false; }
+  else if (sn) { editTxt.textContent = nameOf(sn) + ' · ' + TXT.nodeHint; bAutoEl.hidden = true; bInfoEl.hidden = !infoEl.hidden && infoId === sn.id; editEl.hidden = false; }
   else editEl.hidden = true;
   dirty = true;
 }
-function pickNode(cx, cy) { applyCam(); setNdc(cx, cy); ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(pick, false)[0]; return h ? h.object.parent.userData.id : null; }
+// las mallas recién movidas o creadas aún no tienen su matriz al día si no se ha dibujado un fotograma
+function pickNode(cx, cy) { applyCam(); scene.updateMatrixWorld(); setNdc(cx, cy); ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(pick, false)[0]; return h ? h.object.parent.userData.id : null; }
 function segDist(px, pz, a, b) { const vx = b[0] - a[0], vz = b[1] - a[1], L2 = vx * vx + vz * vz || 1; let t = ((px - a[0]) * vx + (pz - a[1]) * vz) / L2; t = Math.max(0, Math.min(1, t)); return [Math.hypot(px - a[0] - vx * t, pz - a[1] - vz * t), t]; }
 // qué hay bajo el puntero: asa de punto de paso, extremo de flecha, nodo, cuerpo de una ruta o nada
 function hitTest(cx, cy, touch) {
   const g = groundAt(cx, cy), u = ppu(), k = touch ? 1.7 : 1;
   const thrE = Math.min(.55, 13 * k / u);
   let best = null, bd = Infinity;
+  if (sel && sel.t === 'node') for (const c of sizeCorners(byId[sel.id])) {   // asas de tamaño del nodo seleccionado
+    const d = Math.hypot(c.x - g.x, c.z - g.z); if (d < thrE && d < bd) { bd = d; best = { t: 'size', n: byId[sel.id], sx: c.sx, sz: c.sz }; }
+  }
+  if (best) return best;
   for (const r of routes) {
     const e = r.e;
     e.wps.forEach((w, j) => { const d = Math.hypot(w[0] - g.x, w[1] - g.z); if (d < thrE && d < bd) { bd = d; best = { t: 'wp', e, idx: j }; } });
@@ -692,11 +1382,42 @@ function along(poly, x, z) { // distancia sobre la ruta del punto más cercano
   for (let s = 0; s < poly.length - 1; s++) { const a = poly[s], b = poly[s + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); const [d, t] = segDist(x, z, a, b); if (d < best) { best = d; res = acc + t * L; } acc += L; }
   return res;
 }
+// cambia el medio tamaño de un nodo si cabe sin acercarse demasiado a otro; recoloca los anclajes que queden fuera
+function resizeNode(n, hx, hz) {
+  if (n.kind === 'database') hz = hx;
+  if (!Model.okSize(n, hx, hz)) return false;
+  if (hx === n.hx && hz === n.hz) return true;
+  const ohx = n.hx, ohz = n.hz; Model.sizeNode(n, hx, hz);
+  if (!canPlace(n, n.x, n.z)) { Model.sizeNode(n, ohx, ohz); return false; }
+  for (const e of edges) for (const [end, key] of [['a', 'sp'], ['b', 'tp']]) {
+    const p = e[key]; if (e[end] !== n.id || !p) continue;
+    const lim = (p.s & 1) ? n.hx : n.hz; p.o = Math.max(-lim, Math.min(lim, p.o));
+  }
+  for (const e of edges) e.wps = e.wps.filter(w => !(Math.abs(w[0] - n.x) <= n.hx && Math.abs(w[1] - n.z) <= n.hz));
+  rebuild(); return true;
+}
+// medio tamaño cuyo borde visible queda más cerca de la distancia d al centro
+function halfFor(n, d) {
+  let best = n.hx, bd = Infinity;
+  for (let h = 1; h <= Model.MAX_HALF; h++) { const v = Math.abs(Model.visualHalf(n.kind, h) - d); if (v < bd) { bd = v; best = h; } }
+  return best;
+}
 function editMove(cx, cy) {
-  const g = groundAt(cx, cy);
-  if (drag.t === 'node') {
+  const g = groundAt(cx, cy); quickRoute = true;
+  if (drag.t === 'size') {               // arrastrar una esquina cambia el tamaño, con el centro fijo
+    const n = drag.n, ex = (g.x - n.x) * drag.sx - SIZE_OUT, ez = (g.z - n.z) * drag.sz - SIZE_OUT;
+    const hx = n.kind === 'database' ? halfFor(n, (ex + ez) / 2) : halfFor(n, ex), hz = n.kind === 'database' ? hx : halfFor(n, ez);
+    if (hx !== n.hx || hz !== n.hz) {
+      // si no cabe con los dos ejes, prueba con uno solo
+      if (!resizeNode(n, hx, hz) && n.kind !== 'database' && !resizeNode(n, hx, n.hz)) resizeNode(n, n.hx, hz);
+    }
+    const short = (hx !== n.hx || hz !== n.hz) && Model.okSize(n, hx, hz);   // no llegó al tamaño pedido: ¿quién estorba?
+    showMargins(n, short ? blockersAt(n, n.x, n.z, hx, hz) : []);
+  } else if (drag.t === 'node') {
     const n = drag.n, x = Math.round(g.x + drag.off[0]), z = Math.round(g.z + drag.off[1]);
-    if ((x !== n.x || z !== n.z) && canPlace(n, x, z)) { n.x = x; n.z = z; rebuild(); }
+    if (x === n.x && z === n.z) showMargins(n);
+    else if (canPlace(n, x, z)) { n.x = x; n.z = z; rebuild(); showMargins(n); }
+    else showMargins(n, blockersAt(n, x, z));
   } else if (drag.t === 'body') {          // arrastrar una línea crea un punto de paso
     const p = [Math.round(g.x), Math.round(g.z)]; if (insideNode(p[0], p[1])) return;
     const e = drag.e, r = drag.r, s = along(r.poly, g.x, g.z);
@@ -716,8 +1437,15 @@ function editMove(cx, cy) {
     e[drag.which] = best.id; e[key] = { s: bp.d, o: bp.o }; rebuild();
   }
 }
-function commit(before) { if (before !== snap()) { pushUndo(before); save(); } }
+function commit(before) {
+  if (before === snap()) return;
+  // seguir editando sobre una propuesta de «Ordenar» la da por aceptada (queda como un paso de deshacer aparte)
+  if (tidyBefore) { const b = tidyBefore; tidyBefore = null; tidyClose(); if (b !== before) pushUndo(b); }
+  pushUndo(before); save();
+}
 function undo() {
+  if (tidyRun) return;
+  if (tidyBefore) { tidyDiscard(); return; }
   flushKb();
   const s = undoStack.pop(); if (!s) return;
   bUndo.disabled = !undoStack.length;
@@ -727,10 +1455,12 @@ function undo() {
 bUndo.onclick = undo;
 document.getElementById('bOrig').onclick = () => {
   const before = snap();
-  for (const n of NODES) { n.x = n.x0; n.z = n.z0; }
+  for (const n of NODES.filter(n => n.added)) dropAdded(n);   // el diseño original no tiene objetos añadidos
+  for (const n of NODES) { n.x = n.x0; n.z = n.z0; n.lock = n.lock0; Model.sizeNode(n, n.hx0, n.hz0); }
   edges = Model.freshEdges(SPEC.edges);
   sel = null; hov = null; rebuild(); commit(before);
 };
+bInfoEl.onclick = () => { if (sel && sel.t === 'node') openInfo(sel.id); };
 bAutoEl.onclick = () => {
   if (!sel || sel.t !== 'edge') return; const before = snap(), e = sel.e;
   e.sp = null; e.tp = null; e.wps = []; rebuild(); commit(before);
@@ -739,8 +1469,11 @@ bAutoEl.onclick = () => {
 /* ---------- puntero: arrastrar, pellizcar, rueda ---------- */
 const ptrs = new Map(); let drag = null, pinch = null, moved = 0, downAt = null;
 const mid = () => { const [a, b] = [...ptrs.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }; };
-const CURSOR = { node: 'grab', end: 'move', wp: 'move', route: 'pointer', none: 'grab' };
+const CURSOR = { node: 'grab', end: 'move', wp: 'move', route: 'pointer', none: 'grab', size: 'nwse-resize' };
+// fin de un arrastre: vuelve a enrutar con el repaso completo (durante el arrastre se usa la pasada rápida)
+function settle() { if (quickRoute) { quickRoute = false; rebuild(); } }
 stage.addEventListener('pointerdown', e => {
+  if (e.button === 2 || link) return;   // botón derecho: menú contextual · tendiendo una flecha: lo lleva 05-edit (al final)
   stage.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); anim = null;
   if (ptrs.size === 1) {
     moved = 0; downAt = { x: e.clientX, y: e.clientY };
@@ -748,15 +1481,17 @@ stage.addEventListener('pointerdown', e => {
     if (h.t === 'node') { const n = byId[h.id], g = groundAt(e.clientX, e.clientY); drag = { t: 'node', n, off: [n.x - g.x, n.z - g.z], before, hit: h }; }
     else if (h.t === 'end') drag = { t: 'end', e: h.e, which: h.which, before, hit: h };
     else if (h.t === 'wp') drag = { t: 'wp', e: h.e, idx: h.idx, before, hit: h };
+    else if (h.t === 'size') drag = { t: 'size', n: h.n, sx: h.sx, sz: h.sz, before, hit: h };
     else if (h.t === 'route') drag = { t: 'body', e: h.e, r: h.r, before, hit: h };
     else drag = { t: 'pan', g: groundAt(e.clientX, e.clientY), hit: h };
     stage.style.cursor = drag.t === 'pan' || drag.t === 'node' ? 'grabbing' : 'move';
   } else if (ptrs.size === 2) {
-    if (drag && drag.before) commit(drag.before);
+    settle(); showMargins(null); if (drag && drag.before) commit(drag.before);
     drag = null; const m = mid(); pinch = { d: m.d || 1, z: st.zoom, g: groundAt(m.x, m.y) }; moved = 99;
   }
 });
 stage.addEventListener('pointermove', e => {
+  if (link) return;   // tendiendo una flecha: el resaltado lo lleva su propio manejador
   if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && ptrs.size === 2) { const m = mid(); st.zoom = clampZ(pinch.z * m.d / pinch.d); const g = groundAt(m.x, m.y); st.tx += pinch.g.x - g.x; st.tz += pinch.g.z - g.z; dirty = true; }
   else if (drag) {
@@ -765,7 +1500,7 @@ stage.addEventListener('pointermove', e => {
     else if (moved >= 4) editMove(e.clientX, e.clientY);
   } else if (e.pointerType === 'mouse') {
     const h = hitTest(e.clientX, e.clientY, false); stage.style.cursor = CURSOR[h.t];
-    const nh = h.t === 'node' ? { t: 'node', id: h.id } : h.t === 'none' ? null : { t: 'edge', e: h.e };
+    const nh = h.t === 'node' ? { t: 'node', id: h.id } : h.t === 'size' ? { t: 'node', id: h.n.id } : h.t === 'none' ? null : { t: 'edge', e: h.e };
     const same = (!nh && !hov) || (nh && hov && nh.t === hov.t && nh.id === hov.id && nh.e === hov.e);
     if (!same) { hov = nh; focus(); }
   }
@@ -773,12 +1508,15 @@ stage.addEventListener('pointermove', e => {
 function endPtr(e) {
   if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
   if (ptrs.size === 0) {
+    settle(); showMargins(null);
     if (drag) {
       if (moved < 4) { // clic: seleccionar
         const h = drag.hit;
         if (h.t === 'node') sel = sel && sel.t === 'node' && sel.id === h.id ? null : { t: 'node', id: h.id };
         else if (h.t === 'none') sel = null;
+        else if (h.t === 'size') { /* clic en un asa de tamaño: el nodo sigue seleccionado */ }
         else sel = sel && sel.t === 'edge' && sel.e === h.e && h.t === 'route' ? null : { t: 'edge', e: h.e };
+        if (!infoEl.hidden && sel && sel.t === 'node' && sel.id !== infoId) { infoId = sel.id; infoMsg.textContent = ''; renderInfo(); }   // el panel abierto sigue al nodo seleccionado
         focus();
       } else if (drag.before) commit(drag.before);
     }
@@ -787,8 +1525,10 @@ function endPtr(e) {
 }
 stage.addEventListener('pointerup', endPtr); stage.addEventListener('pointercancel', endPtr);
 stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !drag && hov) { hov = null; focus(); } });
-stage.addEventListener('dblclick', e => { // doble clic: quitar un punto de paso o soltar un anclaje
+stage.addEventListener('dblclick', e => { // doble clic: detalles de un nodo, quitar un punto de paso o soltar un anclaje
+  if (link) return;
   const h = hitTest(e.clientX, e.clientY, false), before = snap();
+  if (h.t === 'node' || h.t === 'size') { const id = h.t === 'node' ? h.id : h.n.id; sel = { t: 'node', id }; focus(); openInfo(id); return; }
   if (h.t === 'wp') h.e.wps.splice(h.idx, 1);
   else if (h.t === 'end') h.e[h.which === 'a' ? 'sp' : 'tp'] = null;
   else return;
@@ -808,7 +1548,7 @@ stage.addEventListener('keydown', e => {
 });
 // mover el nodo seleccionado una celda por pulsación; una tanda de pulsaciones se deshace de una vez
 let kbBefore = null, kbTimer = 0;
-function flushKb() { if (kbBefore) { clearTimeout(kbTimer); commit(kbBefore); kbBefore = null; } }
+function flushKb() { clearTimeout(kbTimer); showMargins(null); if (kbBefore) { commit(kbBefore); kbBefore = null; } }
 function keyStep(key) {
   // eje de la cuadrícula cuya proyección en pantalla se parece más a la flecha (giro de 15° para desempatar en isométrico)
   const ang = ({ ArrowRight: 0, ArrowUp: 90, ArrowLeft: 180, ArrowDown: 270 }[key] - 15) * Math.PI / 180, kx = Math.cos(ang), ky = Math.sin(ang);
@@ -824,16 +1564,152 @@ const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
 window.addEventListener('keydown', e => {
   if (typing(e)) return;
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+  else if (e.key === 'Escape' && !ctxEl.hidden) closeCtx(true);
+  else if (e.key === 'Escape' && link) endLink();
+  else if ((e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) && e.target === stage) { e.preventDefault(); ctxFromKeyboard(); }
+  else if (e.key === 'Escape' && !menuEl.hidden) closeMenu(true);
+  else if (e.key === 'Escape' && tidyRun) tidyCancel();
+  else if (e.key === 'Escape' && tidyBefore) tidyDiscard();
+  else if (e.key === 'Escape' && !tidyEl.hidden) tidyClose();
   else if (e.key === 'Escape' && !layEl.hidden) closeLay();
+  else if (e.key === 'Escape' && !infoEl.hidden) closeInfo();
   else if (e.key === 'Escape' && sel) { sel = null; focus(); }
+  else if (e.key === 'Enter' && e.target === stage && sel && sel.t === 'node') { e.preventDefault(); openInfo(sel.id); }
   else if (sel && sel.t === 'node' && e.key.startsWith('Arrow') && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault();
     const n = byId[sel.id], [dx, dz] = keyStep(e.key), k = e.shiftKey ? MAJOR : 1;
+    let block = blockersAt(n, n.x + dx, n.z + dz);   // si no se puede mover ni una celda, estos son los que estorban
     for (let s = k; s >= 1; s--) {
       const x = n.x + dx * s, z = n.z + dz * s;
-      if (canPlace(n, x, z)) { if (!kbBefore) kbBefore = snap(); n.x = x; n.z = z; rebuild(); clearTimeout(kbTimer); kbTimer = setTimeout(flushKb, 700); break; }
+      if (canPlace(n, x, z)) { if (!kbBefore) kbBefore = snap(); n.x = x; n.z = z; rebuild(); block = []; break; }
+    }
+    // los márgenes se ven mientras dura la tanda de pulsaciones (también si no se ha podido mover)
+    showMargins(n, block); clearTimeout(kbTimer); kbTimer = setTimeout(flushKb, 700);
+  }
+});
+
+/* ---------- menú contextual: añadir objetos y conexiones ----------
+   Clic derecho (o pulsación larga, o la tecla de menú) en el fondo: añadir una fuente, un proceso o una base de datos en ese
+   punto (o en el sitio libre más cercano). Sobre un objeto: «Nueva conexión» tiende una flecha desde él que sigue al puntero;
+   se suelta (o se hace clic) sobre otro objeto para crearla. Los objetos añadidos se guardan en el diseño (01-boot.js). */
+const ctxEl = document.getElementById('ctx');
+const ICONS = {
+  source: '<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 10h8M8 14h5"/>',
+  process: '<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>',
+  database: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
+  link: '<circle cx="6" cy="12" r="2.5"/><path d="M8.5 12H19M15 8l4 4-4 4"/>'
+};
+function flash(t) { note = t; focus(); clearTimeout(noteTimer); noteTimer = setTimeout(() => { note = ''; focus(); }, 2600); }
+function closeCtx(refocus) { if (ctxEl.hidden) return; ctxEl.hidden = true; if (refocus) stage.focus(); }
+function ctxItem(icon, text, act) {
+  const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem');
+  b.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[icon] + '</svg>';
+  b.append(document.createTextNode(text)); act(b); ctxEl.append(b); return b;
+}
+// at: {node} o {g: punto del suelo} · cx, cy: dónde se abre, en pantalla
+function openCtx(cx, cy, at) {
+  closeMenu(); ctxEl.textContent = ''; ctxEl.setAttribute('aria-label', TXT.ctxLabel);
+  const head = document.createElement('div'); head.className = 'ch'; ctxEl.append(head);
+  if (at.node) {
+    head.textContent = nameOf(at.node);
+    // se empieza a tender al pulsar: así se puede arrastrar desde la opción hasta el destino sin soltar
+    ctxItem('link', TXT.ctxLink, b => {
+      b.addEventListener('pointerdown', e => { if (e.button) return; if (b.hasPointerCapture && b.hasPointerCapture(e.pointerId)) b.releasePointerCapture(e.pointerId); startLink(at.node, e); });
+      b.addEventListener('click', e => { if (!link) startLink(at.node, null); closeCtx(); });
+    });
+  } else {
+    head.textContent = TXT.ctxAdd;
+    for (const k of ADD_KINDS) ctxItem(k, TXT['kind_' + k], b => { b.onclick = () => { closeCtx(true); addObject(k, at.g); }; });
+  }
+  ctxEl.hidden = false;
+  const w = ctxEl.offsetWidth, h = ctxEl.offsetHeight;
+  ctxEl.style.left = Math.max(8, Math.min(cx, innerWidth - w - 8)) + 'px'; ctxEl.style.top = Math.max(8, Math.min(cy, innerHeight - h - 8)) + 'px';
+  const first = ctxEl.querySelector('button'); if (first) first.focus({ preventScroll: true });
+}
+stage.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  if (link) { endLink(); return; }
+  if (drag) { settle(); if (drag.before) commit(drag.before); drag = null; pinch = null; ptrs.clear(); }   // pulsación larga en pantallas táctiles
+  showMargins(null);
+  const id = pickNode(e.clientX, e.clientY);
+  openCtx(e.clientX, e.clientY, id ? { node: byId[id] } : { g: groundAt(e.clientX, e.clientY) });
+});
+function ctxFromKeyboard() {
+  const n = sel && sel.t === 'node' ? byId[sel.id] : null, b = renderer.domElement.getBoundingClientRect();
+  if (n) { const p = window.isoflow.project(n.x, n.z, n.ht); openCtx(p.x, p.y, { node: n }); }
+  else { const cx = b.left + b.width / 2, cy = b.top + b.height / 2; openCtx(cx, cy, { g: groundAt(cx, cy) }); }
+}
+ctxEl.addEventListener('keydown', e => {
+  const bs = [...ctxEl.querySelectorAll('button')], k = bs.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); bs[(k + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus(); }
+  else if (e.key === 'Tab') closeCtx();
+});
+document.addEventListener('pointerdown', e => { if (!ctxEl.hidden && !e.target.closest('#ctx')) closeCtx(); }, true);
+stage.addEventListener('wheel', () => closeCtx(), { passive: true });
+
+// añade un objeto en el punto g del suelo o, si no cabe, en el sitio libre más cercano
+function addObject(kind, g) {
+  const probe = { hx: 1, hz: 1 }, x0 = Math.round(g.x), z0 = Math.round(g.z);
+  let spot = null;
+  for (let r = 0; r <= 40 && !spot; r++) {
+    let bd = Infinity;
+    for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
+      if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+      const x = x0 + dx, z = z0 + dz, d = Math.hypot(dx, dz);
+      if (d < bd && Router.canPlace(probe, x, z, NODES)) { bd = d; spot = [x, z]; }
     }
   }
+  if (!spot) { flash(TXT.noSpace); return; }
+  let k = 1; while (byId['obj' + k]) k++;
+  const base = TXT['kind_' + kind]; let j = 1; while (NODES.some(n => n.label === base + ' ' + j)) j++;
+  const before = snap();
+  const n = makeAdded({ id: 'obj' + k, kind, label: base + ' ' + j, tier: 'neutral', icon: kind === 'source' ? 'DATA' : undefined }, spot[0], spot[1]);
+  sel = { t: 'node', id: n.id }; hov = null; rebuild(); commit(before);
+}
+
+/* flecha nueva: un trazo discontinuo desde el borde del nodo hasta el puntero (o hasta el borde del destino) */
+const linkGroup = new T.Group(); scene.add(linkGroup);
+const linkMat = new T.MeshBasicMaterial({ color: 0xf2f2f2, transparent: true, opacity: .65, depthTest: false, side: T.DoubleSide });
+function edgeOf(n, ux, uz) {   // punto del borde visible de n en la dirección (ux, uz), un poco hacia fuera
+  const t = n.kind === 'database' ? n.r : Math.min(ux ? n.vx / Math.abs(ux) : Infinity, uz ? n.vz / Math.abs(uz) : Infinity);
+  return [n.x + ux * (t + .15), n.z + uz * (t + .15)];
+}
+function drawLink() {
+  clearGroup(linkGroup); dirty = true;
+  if (!link || (!link.g && !link.to)) return;
+  const a = link.from, ex = link.to ? link.to.x : link.g.x, ez = link.to ? link.to.z : link.g.z;
+  const L = Math.hypot(ex - a.x, ez - a.z); if (L < .01) return;
+  const ux = (ex - a.x) / L, uz = (ez - a.z) / L, s = edgeOf(a, ux, uz), e = link.to ? edgeOf(link.to, -ux, -uz) : [ex, ez];
+  if ((e[0] - s[0]) * ux + (e[1] - s[1]) * uz < .7) return;   // el puntero aún está sobre el propio nodo
+  const P = [], Y = .06, AL = .62, AW = .32, bx = e[0] - ux * AL, bz = e[1] - uz * AL;
+  dashLine(P, s[0], s[1], bx, bz, .14, Y, .5, .25);
+  P.push(e[0], Y, e[1], bx - uz * AW, Y, bz + ux * AW, bx + uz * AW, Y, bz - ux * AW);   // punta de flecha
+  linkMat.opacity = link.to ? 1 : .65;
+  const m = quadsMesh(P, linkMat); m.renderOrder = 19; linkGroup.add(m);
+}
+function startLink(n, e) {
+  closeMenu(); showMargins(null); link = { from: n, to: null, g: e ? groundAt(e.clientX, e.clientY) : null };
+  sel = null; hov = null; stage.style.cursor = 'crosshair'; focus(); drawLink();
+}
+function endLink() {
+  if (!link) return; link = null; closeCtx(); clearGroup(linkGroup); hov = null; stage.style.cursor = 'grab'; focus(); dirty = true;
+}
+addEventListener('pointermove', e => {
+  if (!link) return;
+  const id = pickNode(e.clientX, e.clientY), to = id && id !== link.from.id ? byId[id] : null;
+  link.g = groundAt(e.clientX, e.clientY);
+  if (to !== link.to) { link.to = to; hov = to ? { t: 'node', id: to.id } : null; focus(); }
+  drawLink();
+});
+// soltar (o hacer clic) sobre el diagrama termina la flecha: sobre otro objeto la crea, en cualquier otro sitio la descarta
+addEventListener('pointerup', e => {
+  if (!link || e.button === 2 || !(e.target === stage || stage.contains(e.target))) return;
+  const id = pickNode(e.clientX, e.clientY), to = id && byId[id];
+  if (!to || to === link.from) { endLink(); return; }
+  const a = link.from.id, b = to.id;
+  if (edges.some(x => x.a === a && x.b === b)) { endLink(); sel = { t: 'edge', e: edges.find(x => x.a === a && x.b === b) }; flash(TXT.linkExists); return; }
+  const before = snap(), ed = { a, b, tier: null, sp: null, tp: null, wps: [] };
+  edges.push(ed); endLink(); sel = { t: 'edge', e: ed }; rebuild(); commit(before);
 });
 
 /* ===== runtime/06-layouts.js ===== */
@@ -846,6 +1722,7 @@ let store = { kind: 'local' }, saved = [], downloads = null;
 const okRec = s => s && typeof s.name === 'string' && s.name && s.layout && typeof s.layout === 'object';
 const byDate = (a, b) => (b.savedAt || 0) - (a.savedAt || 0);
 function msg(t) { layMsg.textContent = t; }
+function fmtTime(ms) { try { return new Date(ms).toLocaleTimeString(SPEC.meta.lang, { timeStyle: 'short' }); } catch (e) { return ''; } }
 function fmtDate(ms) { try { return new Date(ms).toLocaleString(SPEC.meta.lang, { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return ''; } }
 function readLocal() { try { const a = JSON.parse(localStorage.getItem(LKEY) || '[]'); return Array.isArray(a) ? a.filter(okRec) : []; } catch (e) { return []; } }
 function writeLocal() { try { localStorage.setItem(LKEY, JSON.stringify(saved)); return true; } catch (e) { msg(TXT.localFail); return false; } }
@@ -855,28 +1732,36 @@ function renderSaved() {
   for (const s of saved) {
     const li = document.createElement('li'), nm = document.createElement('div'), b = document.createElement('b'), sp = document.createElement('span');
     nm.className = 'nm'; b.textContent = s.name; sp.textContent = fmtDate(s.savedAt); nm.append(b, sp);
+    if (s.def) { const tg = document.createElement('span'); tg.className = 'tag'; tg.textContent = ' · ★ ' + TXT.defaultTag; sp.append(tg); }
     const ld = document.createElement('button'); ld.type = 'button'; ld.textContent = TXT.load; ld.onclick = () => loadRec(s);
+    const df = document.createElement('button'); df.type = 'button'; df.className = 'star'; df.textContent = s.def ? '★' : '☆';
+    df.setAttribute('aria-pressed', String(!!s.def)); df.title = s.def ? TXT.isDefault : TXT.setDefault; df.setAttribute('aria-label', df.title + ': ' + s.name);
+    df.onclick = () => toggleDefault(s);
     const del = document.createElement('button'); del.type = 'button'; del.textContent = TXT.del;
     del.onclick = () => {
       if (del.dataset.armed) { removeRec(s); return; }
       del.dataset.armed = '1'; del.textContent = TXT.sure; setTimeout(() => { delete del.dataset.armed; del.textContent = TXT.del; }, 3000);
     };
-    li.append(nm, ld, del); layList.appendChild(li);
+    li.append(nm, df, ld, del); layList.appendChild(li);
   }
 }
-function loadRec(s) {
+function loadRec(s, quiet) {
   flushKb(); const before = snap();
+  setActive(null);                    // mientras se carga, nada se autoguarda en el diseño que estaba abierto
   applyLayout(s.layout); sel = null; hov = null; rebuild(); commit(before);
-  layName.value = s.name; msg(TXT.loaded + s.name);
+  setActive(s.id ? s.name : null);    // el diseño abierto (un archivo importado no es ninguno guardado)
+  layName.value = s.name; if (!quiet) msg(TXT.loaded + s.name);
 }
 async function removeRec(s) {
   if (store.kind === 'db') { try { await store.col.doc(s.id).delete(); msg(TXT.deleted + s.name); } catch (e) { msg(TXT.delFail + ' (' + (e && e.code || 'error') + ').'); } }
   else { saved = saved.filter(x => x !== s); writeLocal(); renderSaved(); msg(TXT.deleted + s.name); }
+  renderAuto();
 }
 async function saveAs(name) {
   name = name.trim().slice(0, 60); if (!name) { msg(TXT.nameNeeded); layName.focus(); return; }
   flushKb();
   const ex = saved.find(s => s.name.toLowerCase() === name.toLowerCase()), rec = { name, savedAt: Date.now(), layout: layout() };
+  if (ex && ex.def) rec.def = true;     // sobrescribir el predeterminado no le quita la marca
   if (store.kind === 'db') {
     laySave.disabled = true;
     try { await (ex ? store.col.doc(ex.id) : store.col.doc()).set(rec); msg((ex ? TXT.updated : TXT.saved) + name); }
@@ -886,6 +1771,77 @@ async function saveAs(name) {
     if (ex) Object.assign(ex, rec); else saved.push({ id: 'l' + Date.now(), ...rec });
     saved.sort(byDate); if (writeLocal()) msg((ex ? TXT.updated : TXT.saved) + name); renderSaved();
   }
+  setActive(name);
+}
+/* ---------- diseño predeterminado: se abre al cargar la página y cada cambio se guarda en él ----------
+   Un registro con def: true es el predeterminado (como mucho uno). El autoguardado solo actúa mientras ese diseño es el
+   abierto (activeName): si se carga otro, se pausa, para no sobrescribir el predeterminado con un diseño distinto. */
+const AKEY = SPEC.meta.storageKey + '-active-v1', autoTag = document.getElementById('autoTag');
+let activeName = null; try { activeName = localStorage.getItem(AKEY); } catch (e) {}
+let autoState = '', autoTimer = 0, autoPending = false;
+const lc = s => String(s || '').toLowerCase();
+const defRec = () => saved.find(s => s.def);
+const autoOn = () => { const d = defRec(); return !!d && lc(d.name) === lc(activeName); };
+const recOut = s => { const r = { name: s.name, savedAt: s.savedAt, layout: s.layout }; if (s.def) r.def = true; return r; };   // lo que se escribe (sin id)
+function setActive(name) {
+  activeName = name || null; autoState = '';
+  try { if (activeName) localStorage.setItem(AKEY, activeName); else localStorage.removeItem(AKEY); } catch (e) {}
+  renderAuto();
+}
+function renderAuto() {
+  const d = defRec(); if (!d) { autoTag.hidden = true; return; }
+  const on = autoOn(); autoTag.hidden = false; autoTag.classList.toggle('paused', !on);
+  autoTag.textContent = on ? TXT.autoOn.replace('{name}', d.name) + (autoState ? ' · ' + autoState : '') : TXT.autoPaused.replace('{name}', d.name);
+}
+// llamado por save() tras cada cambio: agrupa los cambios seguidos en una escritura
+function autosave() {
+  if (!autoOn()) return;
+  clearTimeout(autoTimer); autoPending = true; autoState = TXT.autoSaving; renderAuto();
+  autoTimer = setTimeout(writeDefault, 600);
+}
+async function writeDefault() {
+  clearTimeout(autoTimer); autoPending = false;
+  const d = defRec(); if (!d || !autoOn()) return;
+  const rec = { name: d.name, savedAt: Date.now(), layout: layout(), def: true };
+  if (store.kind === 'db') {
+    try { await store.col.doc(d.id).set(rec); Object.assign(d, rec); autoState = TXT.autoSaved.replace('{time}', fmtTime(rec.savedAt)); }
+    catch (e) { autoState = TXT.autoFail + (e && e.code ? ' (' + e.code + ')' : ''); }
+  } else {
+    Object.assign(d, rec); saved.sort(byDate);
+    autoState = writeLocal() ? TXT.autoSaved.replace('{time}', fmtTime(rec.savedAt)) : TXT.autoFail;
+    if (!layEl.hidden) renderSaved();
+  }
+  renderAuto();
+}
+// al cerrar la página, escribe lo que quede pendiente (en el navegador es inmediato)
+addEventListener('pagehide', () => { if (autoPending) writeDefault(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && autoPending) writeDefault(); });
+async function toggleDefault(s) {
+  const was = !!s.def, prev = defRec();
+  if (!was && lc(activeName) !== lc(s.name)) loadRec(s, true);   // marcarlo lo abre: desde ahora se guarda en él
+  const changed = was ? [s] : [prev, s].filter(Boolean);
+  if (was) delete s.def; else { if (prev) delete prev.def; s.def = true; }
+  if (store.kind === 'db') {
+    try { for (const x of changed) await store.col.doc(x.id).set(recOut(x)); }
+    catch (e) { msg(TXT.saveFail + ' (' + (e && e.code || 'error') + ').'); return; }
+  } else if (!writeLocal()) return;
+  msg(was ? TXT.defaultOff : TXT.defaultSet.replace('{name}', s.name));
+  autoState = ''; renderSaved(); renderAuto();
+}
+// al abrir la página: si hay predeterminado, se carga, salvo que la persona tuviera abierto otro diseño o ya esté editando
+const bootSnap = snap(); let booted = false;
+function bootDefault(late) {
+  const d = defRec(); if (!d || booted) { renderAuto(); return; }
+  booted = true;
+  let hadWork = false; try { hadWork = !!localStorage.getItem(KEY); } catch (e) {}
+  if (undoStack.length || snap() !== bootSnap || (hadWork && activeName && lc(activeName) !== lc(d.name))) { renderAuto(); return; }
+  const cur = snap(); applyLayout(d.layout); setActive(d.name);
+  if (snap() !== cur) {
+    pushUndo(cur);                      // lo que hubiera antes se recupera con Deshacer
+    try { localStorage.setItem(KEY, snap()); } catch (e) {}
+    if (late) { rebuild(); tweenTo(fit(), 450); }   // al arrancar, 07-loop.js ya hace rebuild() y encuadra
+  }
+  layName.value = d.name; renderAuto();
 }
 document.getElementById('layForm').addEventListener('submit', e => { e.preventDefault(); saveAs(layName.value); });
 const exportText = () => JSON.stringify({ format: 'isoflow-layout', version: 1, diagram: SPEC.meta.id, name: layName.value.trim() || TXT.defaultName, layout: layout() }, null, 2);
@@ -916,10 +1872,10 @@ function openLay() {
   layEl.style.top = Math.round(document.querySelector('header').getBoundingClientRect().bottom + 8) + 'px';
   layEl.hidden = false; bLay.setAttribute('aria-expanded', 'true'); renderSaved(); layName.focus();
 }
-function closeLay() { layEl.hidden = true; bLay.setAttribute('aria-expanded', 'false'); bLay.focus(); }
+function closeLay() { layEl.hidden = true; bLay.setAttribute('aria-expanded', 'false'); bMenu.focus(); }
 bLay.onclick = () => layEl.hidden ? openLay() : closeLay();
 document.getElementById('layX').onclick = closeLay;
-saved = readLocal().sort(byDate); renderSaved();
+saved = readLocal().sort(byDate); renderSaved(); bootDefault();
 // en un artifact de Claude con las capacidades db + user, la cuenta sustituye al navegador como almacén
 (async () => {
   const C = window.claude; if (!C || typeof C.use !== 'function') return;
@@ -934,11 +1890,85 @@ saved = readLocal().sort(byDate); renderSaved();
   const t = setTimeout(() => { if (!saved.length) layList.firstChild.textContent = TXT.slow; }, 10000);
   col.onSnapshot(s => {
     if (!s.metadata.fromCache) clearTimeout(t);
-    saved = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(okRec).sort(byDate); renderSaved();
-  }, e => { clearTimeout(t); store = { kind: 'local' }; saved = readLocal().sort(byDate); renderSaved(); layWhere.textContent = TXT.whereFallback; });
+    saved = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(okRec).sort(byDate); renderSaved(); renderAuto();
+    if (!s.metadata.fromCache) bootDefault(true);
+  }, e => { clearTimeout(t); store = { kind: 'local' }; saved = readLocal().sort(byDate); renderSaved(); renderAuto(); layWhere.textContent = TXT.whereFallback; });
 })();
 
-/* ===== runtime/07-loop.js ===== */
+/* ===== runtime/07-tidy.js ===== */
+/* ---------- ordenar: propone una disposición de los nodos con las flechas más limpias ----------
+   El motor es lib/arrange.mjs (inyectado como Arrange), el mismo de `isoflow arrange`: prueba movimientos, enruta cada
+   candidata y se queda con la mejor. Aquí corre a trozos para poder mostrar el avance y cancelar; la propuesta se ve
+   sobre el diagrama y se aplica (un paso de deshacer) o se descarta. Los nodos bloqueados no se mueven. */
+const tidyEl = document.getElementById('tidy'), tidyTxt = document.getElementById('tidyTxt'), busyEl = document.getElementById('busy');
+const tidyBtns = { apply: document.getElementById('tidyApply'), discard: document.getElementById('tidyDiscard'), scratch: document.getElementById('tidyScratch'),
+  close: document.getElementById('tidyClose'), cancel: document.getElementById('tidyCancel') };
+const tidyDeps = Object.assign({}, Router, Model);
+// mientras busca, el resto de la página no admite ratón ni teclado (solo Cancelar)
+const tidyBlock = [stage, document.querySelector('header'), document.getElementById('lay'), document.getElementById('info'), document.getElementById('edit')];
+function setBusy(on) { busyEl.hidden = !on; for (const el of tidyBlock) if (el) el.inert = on; }
+const fill = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o[k]);
+function tidyShow(text, btns) {
+  tidyTxt.textContent = text; for (const k in tidyBtns) tidyBtns[k].hidden = !btns.includes(k);
+  tidyEl.hidden = false; const first = tidyBtns[btns[0]]; if (first) first.focus();
+}
+function tidyClose() { tidyEl.hidden = true; setBusy(false); }
+function tidyCancel() { if (tidyRun) { tidyRun.cancel = true; tidyRun = null; } tidyClose(); stage.focus(); }
+function tidyApply() {
+  if (!tidyBefore) return; const b = tidyBefore; tidyBefore = null;
+  pushUndo(b); save(); tidyClose(); stage.focus();
+}
+function tidyDiscard(quiet) {
+  if (!tidyBefore) return; const b = tidyBefore; tidyBefore = null;
+  try { applyLayout(JSON.parse(b)); } catch (e) {}
+  sel = null; hov = null; rebuild();
+  if (!quiet) { tweenTo(fit(), 400); tidyClose(); stage.focus(); }
+}
+// scratch: recoloca por capas todo lo que no esté bloqueado y busca desde ahí (puede cambiar mucho el dibujo)
+function tidyStart(scratch) {
+  if (tidyRun) return;
+  if (tidyBefore) tidyDiscard(true);          // «desde cero» parte de lo que había, no de la propuesta suave
+  flushKb(); sel = null; hov = null; focus();
+  const nodes = NODES.map(n => Model.prepareNode({ id: n.id, kind: n.kind, hx: n.hx, hz: n.hz, x: n.x, z: n.z, lock: n.lock }));
+  const es = edges.map(e => ({ a: e.a, b: e.b, sp: e.sp, tp: e.tp, wps: e.wps.map(w => [w[0], w[1]]) }));
+  const zs = ZONES.map(z => ({ label: z.label, members: z.members, pad: z.pad }));
+  const opts = {};
+  if (scratch) {
+    const pinned = new Set(nodes.filter(n => n.lock).map(n => n.id));
+    for (const e of es) if (e.wps.length) { pinned.add(e.a); pinned.add(e.b); }
+    const blank = nodes.map(n => ({ id: n.id, kind: n.kind, hx: n.hx, hz: n.hz, x: pinned.has(n.id) ? n.x : null, z: pinned.has(n.id) ? n.z : null }));
+    Arrange.layerPlace(blank, es, zs, 'z-', tidyDeps);
+    Object.assign(opts, { start: new Map(blank.map(n => [n.id, [n.x, n.z]])), reach: 1e9, always: true });
+  }
+  const it = Arrange.arrangeSteps(nodes, es, zs, tidyDeps, opts), run = tidyRun = { cancel: false };
+  setBusy(true); tidyShow(TXT.tidyWorking, ['cancel']);
+  const tick = () => {
+    if (run.cancel) return;
+    const t0 = performance.now(); let s;
+    try { do { s = it.next(); } while (!s.done && performance.now() - t0 < 30); }
+    catch (e) { tidyRun = null; setBusy(false); tidyShow(TXT.tidyNone, ['close']); return; }
+    if (!s.done) { tidyTxt.textContent = TXT.tidyWorking + ' ' + fill(TXT.tidyTried, { n: s.value.evals }); setTimeout(tick, 0); return; }
+    tidyRun = null; setBusy(false); tidyDone(s.value, scratch);
+  };
+  setTimeout(tick, 30);
+}
+function tidyDone(res, scratch) {
+  const moved = NODES.filter(n => { const p = res.positions[n.id]; return p[0] !== n.x || p[1] !== n.z; });
+  if (!moved.length || (!res.improved && !scratch)) { tidyShow(TXT.tidyNone, scratch ? ['close'] : ['scratch', 'close']); return; }
+  tidyBefore = snap();
+  for (const n of NODES) { const p = res.positions[n.id]; n.x = p[0]; n.z = p[1]; }
+  rebuild(); tweenTo(fit(), 500);
+  tidyShow(fill(TXT.tidyResult, { b0: res.before.bridges, b1: res.after.bridges, t0: res.before.bends, t1: res.after.bends, n: moved.length }),
+    scratch ? ['apply', 'discard'] : ['apply', 'discard', 'scratch']);
+}
+document.getElementById('bTidy').onclick = () => tidyStart(false);
+tidyBtns.scratch.onclick = () => tidyStart(true);
+tidyBtns.apply.onclick = tidyApply;
+tidyBtns.discard.onclick = () => tidyDiscard();
+tidyBtns.close.onclick = () => { tidyClose(); stage.focus(); };
+tidyBtns.cancel.onclick = tidyCancel;
+
+/* ===== runtime/08-loop.js ===== */
 /* ---------- tamaño, primer dibujo y bucle ---------- */
 function resize() {
   const w = window.innerWidth, h = window.innerHeight, asp = w / Math.max(1, h);
@@ -947,7 +1977,7 @@ function resize() {
 new ResizeObserver(resize).observe(document.body);
 resize();
 rebuild();
-Object.assign(st, fit(ISO));
+Object.assign(st, fit(VIEWS.iso));
 
 const v3 = new T.Vector3();
 function updLabels() {
@@ -959,7 +1989,7 @@ function updLabels() {
 function loop(now) {
   if (anim) {
     const k = Math.min(1, (now - anim.t0) / anim.ms), e = k < .5 ? 2 * k * k : 1 - ((-2 * k + 2) ** 2) / 2;
-    for (const key of ['tx', 'tz', 'zoom', 'el']) st[key] = anim.from[key] + (anim.to[key] - anim.from[key]) * e;
+    for (const key of ['tx', 'tz', 'zoom', 'el', 'az']) st[key] = anim.from[key] + (anim.to[key] - anim.from[key]) * e;
     if (k >= 1) anim = null; dirty = true;
   }
   if (!reduce) flowT.value = now * .0011; // los destellos del flujo redibujan cada fotograma
@@ -974,7 +2004,10 @@ const fontsReady = document.fonts && document.fonts.load ? Promise.race([documen
 fontsReady.catch(() => {}).then(() => { makeZoneLabels(); for (const o of srcTops) drawSrcTop(o); });
 
 // acceso para depurar desde la consola
-window.isoflow = { spec: SPEC, layout, get routes() { return routes.map(r => ({ from: r.a.id, to: r.b.id, pts: r.pts, bridges: r.bridges.length, relaxed: r.relaxed })); } };
+// project(x, z, y): punto de la cuadrícula → coordenadas de pantalla (para pruebas que simulan el puntero)
+window.isoflow = { spec: SPEC, layout,
+  project(x, z, y = 0) { applyCam(); const p = new T.Vector3(x, y, z).project(cam), b = renderer.domElement.getBoundingClientRect(); return { x: b.left + (p.x + 1) / 2 * b.width, y: b.top + (1 - p.y) / 2 * b.height }; },
+  get routes() { return routes.map(r => ({ from: r.a.id, to: r.b.id, pts: r.pts, bridges: r.bridges.length, bends: r.bends, tight: r.tight, relaxed: r.relaxed })); } };
 
 })();
 </script>

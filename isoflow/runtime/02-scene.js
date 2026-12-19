@@ -28,6 +28,19 @@ let dirty = true;
 function quadsMesh(pos, mat) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); return new T.Mesh(g, mat); }
 function quad(P, a, b, c, d) { P.push(...a, ...b, ...c, ...a, ...c, ...d); }
 function clearGroup(g) { for (const c of [...g.children]) { g.remove(c); if (c.geometry) c.geometry.dispose(); } }
+// tramo discontinuo de (ax,az) a (bx,bz) sobre el suelo: ancho W, altura Y
+function dashLine(P, ax, az, bx, bz, W, Y, DASH = .45, GAP = .3) {
+  const L = Math.hypot(bx - ax, bz - az); if (L < 1e-6) return;
+  const ux = (bx - ax) / L, uz = (bz - az) / L, wx = -uz * W / 2, wz = ux * W / 2;
+  for (let s = 0; s < L; s += DASH + GAP) {
+    const e = Math.min(L, s + DASH), p = [ax + ux * s, az + uz * s], q = [ax + ux * e, az + uz * e];
+    quad(P, [p[0] - wx, Y, p[1] - wz], [p[0] + wx, Y, p[1] + wz], [q[0] + wx, Y, q[1] + wz], [q[0] - wx, Y, q[1] - wz]);
+  }
+}
+// contorno discontinuo de un rectángulo [x0,z0,x1,z1]
+function dashRect(P, [x0, z0, x1, z1], W, Y, DASH, GAP) {
+  for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) dashLine(P, ax, az, bx, bz, W, Y, DASH, GAP);
+}
 
 /* zonas: se recalculan a partir de la posición de sus nodos */
 const zoneGroup = new T.Group(); scene.add(zoneGroup);
@@ -40,14 +53,7 @@ function buildZones() {
   clearGroup(zoneGroup); zoneBoxes = [];
   for (const z of ZONES) {
     const [x0, z0, x1, z1] = z.box = Model.zoneBox(z, byId); zoneBoxes.push(z.box);
-    const P = [], W = .07, Y = .012, DASH = .45, GAP = .3;
-    for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) {
-      const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, wx = -uz * W / 2, wz = ux * W / 2;
-      for (let s = 0; s < L; s += DASH + GAP) {
-        const e = Math.min(L, s + DASH), p = [ax + ux * s, az + uz * s], q = [ax + ux * e, az + uz * e];
-        quad(P, [p[0] - wx, Y, p[1] - wz], [p[0] + wx, Y, p[1] + wz], [q[0] + wx, Y, q[1] + wz], [q[0] - wx, Y, q[1] - wz]);
-      }
-    }
+    const P = []; dashRect(P, z.box, .07, .012);
     zoneGroup.add(quadsMesh(P, z.dm));
     const f = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), z.fm);
     f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, .006, (z0 + z1) / 2); zoneGroup.add(f);
@@ -61,8 +67,12 @@ function makeZoneLabels() {
     if (!z.label) continue;
     if (z.lab) { scene.remove(z.lab); z.lab.geometry.dispose(); z.lab.material.map.dispose(); z.lab.material.dispose(); }
     const c = document.createElement('canvas'), g = c.getContext('2d'), F = '800 120px Nunito, system-ui, sans-serif';
-    g.font = F; const w = Math.ceil(g.measureText(z.label).width) + 24; c.width = w; c.height = 160;
-    g.font = F; g.fillStyle = '#' + new T.Color(COL[z.tier]).getHexString(); g.fillText(z.label, 12, 124);
+    g.font = F; const w = Math.ceil(g.measureText(z.label).width) + 64; c.width = w; c.height = 160;
+    // fondo oscuro redondeado para que el nombre se lea sobre la cuadrícula, las flechas o los nodos
+    const hex = '#' + new T.Color(COL[z.tier]).getHexString(), R = 30;
+    g.beginPath(); g.moveTo(R + 3, 3); g.arcTo(w - 3, 3, w - 3, 157, R); g.arcTo(w - 3, 157, 3, 157, R); g.arcTo(3, 157, 3, 3, R); g.arcTo(3, 3, w - 3, 3, R); g.closePath();
+    g.fillStyle = 'rgba(10,10,12,.88)'; g.fill(); g.lineWidth = 4; g.strokeStyle = hex + '66'; g.stroke();
+    g.font = F; g.fillStyle = hex; g.fillText(z.label, 32, 124);
     const tex = new T.CanvasTexture(c); tex.anisotropy = 8;
     const PH = 2, PW = PH * w / 160;
     const m = new T.Mesh(new T.PlaneGeometry(PW, PH), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
@@ -95,29 +105,60 @@ function drawSrcTop(o) {
   g.fillText(o.t, 128, 134); o.tex.needsUpdate = true; dirty = true;
 }
 const edgeLine = new T.LineBasicMaterial({ color: 0xe6e6e6 });
-for (const n of NODES) {
-  const grp = new T.Group(); grp.userData.id = n.id;
+// materiales de cada nodo: se crean una vez y se reutilizan al cambiar su tamaño
+function nodeMats(n) {
+  if (n.mats) return n.mats;
+  if (n.kind === 'process') n.mats = { gray: new T.MeshLambertMaterial({ color: 0x8d929a }), top: null, topKey: '' };
+  else if (n.kind === 'database') {
+    const c = new T.Color(COL[n.tier]);
+    n.mats = { side: new T.MeshLambertMaterial({ color: c }), top: new T.MeshLambertMaterial({ color: c.clone().lerp(new T.Color(0xffffff), .35) }),
+      dark: new T.MeshBasicMaterial({ color: c.clone().multiplyScalar(.42) }), light: new T.MeshBasicMaterial({ color: c.clone().lerp(new T.Color(0xffffff), .6) }) };
+  } else {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const tex = new T.CanvasTexture(c); tex.anisotropy = 8; tex.center.set(.5, .5);
+    const o = { c, tex, t: n.icon }; srcTops.push(o); drawSrcTop(o);
+    n.mats = { side: new T.MeshLambertMaterial({ color: 0x2b2b31 }), top: new T.MeshBasicMaterial({ map: tex }) };
+  }
+  return n.mats;
+}
+// (re)construye la malla de un nodo con su tamaño actual
+function buildNodeMesh(n) {
+  const grp = n.grp, M = nodeMats(n);
+  if (n.pickMesh) { const k = pick.indexOf(n.pickMesh); if (k >= 0) pick.splice(k, 1); }
+  for (const c of [...grp.children]) { grp.remove(c); if (c.geometry) c.geometry.dispose(); }
+  let m;
   if (n.kind === 'process') {
-    const gray = new T.MeshLambertMaterial({ color: 0x8d929a });
-    const top = new T.MeshLambertMaterial({ map: engineTex(Math.max(1, Math.round(n.hx / n.hz)), Math.max(1, Math.round(n.hz / n.hx))) });
+    const tx = Math.max(1, Math.round(n.hx / n.hz)), tz = Math.max(1, Math.round(n.hz / n.hx)), key = tx + 'x' + tz;
+    if (M.topKey !== key) { if (M.top) { M.top.map.dispose(); M.top.dispose(); } M.top = new T.MeshLambertMaterial({ map: engineTex(tx, tz) }); M.topKey = key; }
     const geo = new T.BoxGeometry(n.vx * 2, n.ht, n.vz * 2);
-    const m = new T.Mesh(geo, [gray, gray, top, gray, gray, gray]); m.position.y = n.ht / 2; grp.add(m); pick.push(m);
+    m = new T.Mesh(geo, [M.gray, M.gray, M.top, M.gray, M.gray, M.gray]);
     const e = new T.LineSegments(new T.EdgesGeometry(geo), edgeLine); e.position.y = n.ht / 2; grp.add(e);
   } else if (n.kind === 'database') {
-    const c = new T.Color(COL[n.tier]);
-    const side = new T.MeshLambertMaterial({ color: c }), top = new T.MeshLambertMaterial({ color: c.clone().lerp(new T.Color(0xffffff), .35) });
-    const m = new T.Mesh(new T.CylinderGeometry(n.r, n.r, n.ht, 56, 1), [side, top, side]); m.position.y = n.ht / 2; grp.add(m); pick.push(m);
-    const dark = new T.MeshBasicMaterial({ color: c.clone().multiplyScalar(.42) }), light = new T.MeshBasicMaterial({ color: c.clone().lerp(new T.Color(0xffffff), .6) });
-    for (const [f, mat] of [[1 / 3, dark], [2 / 3, dark], [1, light], [0, dark]]) {
+    m = new T.Mesh(new T.CylinderGeometry(n.r, n.r, n.ht, 56, 1), [M.side, M.top, M.side]);
+    for (const [f, mat] of [[1 / 3, M.dark], [2 / 3, M.dark], [1, M.light], [0, M.dark]]) {
       const ring = new T.Mesh(new T.TorusGeometry(n.r + .005, n.hx >= 2 ? .06 : .045, 6, 72), mat); ring.rotation.x = Math.PI / 2; ring.position.y = n.ht * f; grp.add(ring);
     }
   } else {
-    const c = document.createElement('canvas'); c.width = c.height = 256; const tex = new T.CanvasTexture(c); tex.anisotropy = 8;
-    const o = { c, tex, t: n.icon }; srcTops.push(o); drawSrcTop(o);
-    const side = new T.MeshLambertMaterial({ color: 0x2b2b31 }), top = new T.MeshBasicMaterial({ map: tex });
     const geo = new T.BoxGeometry(n.vx * 2, n.ht, n.vz * 2);
-    const m = new T.Mesh(geo, [side, side, top, side, side, side]); m.position.y = n.ht / 2; grp.add(m); pick.push(m);
+    m = new T.Mesh(geo, [M.side, M.side, M.top, M.side, M.side, M.side]);
     const e = new T.LineSegments(new T.EdgesGeometry(geo), edgeLine); e.position.y = n.ht / 2; grp.add(e);
   }
-  scene.add(grp); n.grp = grp;
+  m.position.y = n.ht / 2; grp.add(m); pick.push(m); n.pickMesh = m;
+  n.meshKey = n.hx + ',' + n.hz; dirty = true;
 }
+function mountNode(n) {
+  const grp = new T.Group(); grp.userData.id = n.id;
+  scene.add(grp); n.grp = grp; buildNodeMesh(n);
+}
+// retira de la escena un nodo quitado (objetos añadidos en el visor)
+function unmountNode(n) {
+  if (!n.grp) return;
+  if (n.pickMesh) { const k = pick.indexOf(n.pickMesh); if (k >= 0) pick.splice(k, 1); }
+  clearGroup(n.grp); scene.remove(n.grp); n.grp = null; n.meshKey = '';
+  if (n.mats) {
+    const k = srcTops.findIndex(o => o.tex === (n.mats.top && n.mats.top.map)); if (k >= 0) srcTops.splice(k, 1);
+    for (const m of Object.values(n.mats)) if (m && m.dispose) { if (m.map) m.map.dispose(); m.dispose(); }
+    n.mats = null;
+  }
+  dirty = true;
+}
+for (const n of NODES) mountNode(n);

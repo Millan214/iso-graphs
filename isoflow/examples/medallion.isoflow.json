@@ -10,22 +10,22 @@
     "storageKey": "flujo-iso"
   },
   "nodes": [
-    { "id": "gp", "label": "GET prices", "kind": "source", "icon": "API", "x": 10, "z": 23 },
-    { "id": "gq", "label": "GET products", "kind": "source", "icon": "API", "x": 15, "z": 23 },
-    { "id": "xl", "label": "stores.xlsx", "kind": "source", "icon": "XLSX", "x": 26, "z": 12 },
-    { "id": "api", "label": "get api data", "kind": "process", "size": [2, 1], "x": 12, "z": 14 },
-    { "id": "xls", "label": "get excel data", "kind": "process", "x": 19, "z": 12 },
+    { "id": "gp", "label": "GET prices", "kind": "source", "icon": "API", "x": 10, "z": 23, "description": "Endpoint REST que devuelve los precios vigentes de cada producto." },
+    { "id": "gq", "label": "GET products", "kind": "source", "icon": "API", "x": 15, "z": 23, "description": "Endpoint REST con el catálogo de productos." },
+    { "id": "xl", "label": "stores.xlsx", "kind": "source", "icon": "XLSX", "x": 26, "z": 12, "description": "Hoja de cálculo con las tiendas, que mantiene a mano el equipo de operaciones." },
+    { "id": "api", "label": "get api data", "kind": "process", "size": [2, 1], "x": 12, "z": 14, "description": "Llama a las dos APIs, pagina las respuestas y escribe los datos en bruto en bronze." },
+    { "id": "xls", "label": "get excel data", "kind": "process", "x": 19, "z": 12, "description": "Lee la hoja de tiendas y la carga en bronze tal cual." },
     { "id": "bpr", "label": "bronze_products", "kind": "database", "tier": "bronze", "x": -3, "z": 17 },
     { "id": "bpc", "label": "bronze_prices", "kind": "database", "tier": "bronze", "x": -3, "z": 11 },
     { "id": "bst", "label": "bronze_stores", "kind": "database", "tier": "bronze", "x": 2, "z": 14 },
-    { "id": "ps", "label": "promote to silver", "kind": "process", "x": 0, "z": 0 },
+    { "id": "ps", "label": "promote to silver", "kind": "process", "x": 0, "z": 0, "description": "Limpia, tipa y deduplica las tablas bronze; lo que no pasa las reglas va a cuarentena." },
     { "id": "spr", "label": "silver_products", "kind": "database", "tier": "silver", "x": -17, "z": 3 },
     { "id": "spc", "label": "silver_prices", "kind": "database", "tier": "silver", "x": -17, "z": -3 },
     { "id": "sst", "label": "silver_stores", "kind": "database", "tier": "silver", "x": -12, "z": 0 },
-    { "id": "pg", "label": "promote to gold", "kind": "process", "x": -14, "z": -14 },
-    { "id": "gav", "label": "gold_product_prices_avg", "kind": "database", "tier": "gold", "x": -30, "z": -11 },
+    { "id": "pg", "label": "promote to gold", "kind": "process", "x": -14, "z": -14, "description": "Calcula los agregados de negocio a partir de silver." },
+    { "id": "gav", "label": "gold_product_prices_avg", "kind": "database", "tier": "gold", "x": -30, "z": -11, "description": "Precio medio de cada producto, listo para informes." },
     { "id": "gst", "label": "gold_stores", "kind": "database", "tier": "gold", "x": -27, "z": -17 },
-    { "id": "q", "name": "quarantine", "kind": "database", "tier": "quarantine", "size": 2, "x": 17, "z": -6 }
+    { "id": "q", "name": "quarantine", "kind": "database", "tier": "quarantine", "size": 2, "x": 17, "z": -6, "description": "Registros que no pasan las validaciones, a la espera de revisión." }
   ],
   "edges": [
     ["gp", "api"], ["gq", "api"], ["xl", "xls"],

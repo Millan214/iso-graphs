@@ -36,6 +36,7 @@ export function buildHtml(spec, opts = {}) {
     'const TXT = ' + safeJson(txt) + ';',
     inlineModule('lib/model.mjs', 'Model'),
     inlineModule('lib/router.mjs', 'Router'),
+    inlineModule('lib/arrange.mjs', 'Arrange'),
     runtimeSource()
   ].join('\n');
   const three = opts.inlineThree

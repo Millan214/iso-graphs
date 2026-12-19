@@ -8,16 +8,16 @@
   },
   "palette": { "staging": "#5aa9e6", "warehouse": "#7bd389", "mart": "#f2c14e", "dlq": "#ff7f7f" },
   "nodes": [
-    { "id": "hook", "label": "Stripe webhook", "kind": "source", "icon": "API" },
-    { "id": "csv", "label": "orders.csv", "kind": "source", "icon": "CSV" },
-    { "id": "ingest", "label": "ingest", "kind": "process" },
+    { "id": "hook", "label": "Stripe webhook", "kind": "source", "icon": "API", "description": "Stripe sends an event for every order and payment." },
+    { "id": "csv", "label": "orders.csv", "kind": "source", "icon": "CSV", "description": "Nightly export of historical orders from the legacy shop." },
+    { "id": "ingest", "label": "ingest", "kind": "process", "description": "Receives the webhook events and the CSV file, validates their shape and lands them in staging." },
     { "id": "st_orders", "label": "stg_orders", "kind": "database", "tier": "staging" },
     { "id": "st_pay", "label": "stg_payments", "kind": "database", "tier": "staging" },
-    { "id": "clean", "label": "clean & join", "kind": "process" },
-    { "id": "wh_orders", "label": "fct_orders", "kind": "database", "tier": "warehouse" },
-    { "id": "agg", "label": "aggregate", "kind": "process" },
-    { "id": "mart", "label": "mart_revenue", "kind": "database", "tier": "mart" },
-    { "id": "dlq", "name": "dead letters", "kind": "database", "tier": "dlq" }
+    { "id": "clean", "label": "clean & join", "kind": "process", "description": "Deduplicates orders, joins them with their payments and normalises currencies." },
+    { "id": "wh_orders", "label": "fct_orders", "kind": "database", "tier": "warehouse", "description": "One row per paid order, the warehouse's source of truth." },
+    { "id": "agg", "label": "aggregate", "kind": "process", "description": "Builds daily revenue per product and country." },
+    { "id": "mart", "label": "mart_revenue", "kind": "database", "tier": "mart", "description": "Revenue tables read by the finance dashboards." },
+    { "id": "dlq", "name": "dead letters", "kind": "database", "tier": "dlq", "description": "Records that failed validation or joining, kept for replay." }
   ],
   "edges": [
     ["hook", "ingest"], ["csv", "ingest"],

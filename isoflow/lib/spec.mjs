@@ -77,11 +77,16 @@ export function validateSpec(raw) {
     const hasX = n.x != null, hasZ = n.z != null;
     if (hasX !== hasZ) err(p, 'da x y z juntos, o ninguno para colocarlo automáticamente');
     if (hasX && hasZ && (!isInt(n.x) || !isInt(n.z))) err(p, 'x y z deben ser enteros (celdas de la cuadrícula)');
-    for (const k of ['label', 'name', 'icon']) if (n[k] != null && typeof n[k] !== 'string') err(`${p}.${k}`, 'debe ser texto');
+    for (const k of ['label', 'name', 'icon', 'description']) if (n[k] != null && typeof n[k] !== 'string') err(`${p}.${k}`, 'debe ser texto');
     if (typeof n.label === 'string' && n.label.length > 32) warn(p + '.label', 'etiqueta larga: puede tapar otros elementos');
     if (kind === 'source' && typeof n.icon === 'string' && n.icon.length > 5) warn(p + '.icon', 'el icono de una fuente cabe mejor con 2–5 caracteres');
     tierOk(p + '.tier', n.tier);
+    if (n.lock != null && typeof n.lock !== 'boolean') err(p + '.lock', 'lock es true o false');
+    if (n.lock === true && !hasX) warn(p + '.lock', 'lock sin x/z no fija nada: da las coordenadas del nodo');
+    if (typeof n.description === 'string' && n.description.length > 1200) warn(p + '.description', 'descripción muy larga: el panel de detalles la mostrará entera, pero conviene resumirla');
     const node = { id: n.id, kind, label: str(n.label), name: str(n.name), tier: n.tier || 'neutral', hx, hz, x: hasX ? n.x : null, z: hasZ ? n.z : null };
+    if (str(n.description)) node.description = str(n.description);
+    if (n.lock === true) node.lock = true;
     if (kind === 'source') node.icon = (str(n.icon) || 'DATA').slice(0, 6);
     nodes.push(node); byId[n.id] = node;
   });
