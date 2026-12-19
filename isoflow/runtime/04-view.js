@@ -10,29 +10,48 @@ function mountLabel(n) {
 for (const n of NODES) mountLabel(n);
 let nb = {};
 
+/* posición y estado de cada etiqueta. Se ven las de las plantas abiertas cuando han terminado de subir; las de las
+   plantas de abajo, atenuadas. Un proceso abierto lleva su nombre en la esquina de atrás de su valla, y uno con nodos
+   dentro, una marca. */
+function syncLabels() {
+  const top = openChain.length;
+  for (const L of labels) {
+    const n = byId[L.id], o = floorOrigin(n.f) || ZERO, F = FLOORS.get(n.id), open = floorShown(n.id) && F && F.box;
+    if (open) { const q = floorOrigin(n.id); L.pos.set(q.x + F.box[0], q.y + WALL_H + .2, q.z + F.box[1]); }
+    else L.pos.set(o.x + n.x, o.y + n.ht + .35, o.z + n.z);
+    const ready = !n.f || (floorOf(n.f).t === 1 && floorShown(n.f));
+    L.el.classList.toggle('locked', n.lock);
+    L.el.classList.toggle('away', !ready || !!(F && F.t > 0 && F.t < 1));   // toggle(x, undefined) alternaría: siempre un booleano   // mientras sube o baja, sin etiqueta
+    L.el.classList.toggle('low', levelOf(n.f) < top && !open);
+    L.el.classList.toggle('opened', !!open);
+    L.el.classList.toggle('nest', n.kind === 'process' && !open && NODES.some(c => c.f === n.id));
+  }
+  dirty = true;
+}
+
 /* ---------- reconstrucción tras cualquier cambio ---------- */
 const statsEl = document.getElementById('stats');
 function rebuild() {
+  checkChain();   // un proceso abierto puede haber desaparecido (deshacer, cargar un diseño, borrar)
   // objetos añadidos o quitados desde el último dibujo (menú contextual, deshacer, cargar un diseño)
   for (const n of retired) unmountNode(n); retired = [];
   for (let i = labels.length - 1; i >= 0; i--) if (byId[labels[i].id] !== labels[i].n) { labels[i].el.remove(); labels.splice(i, 1); }
   for (const n of NODES) { if (!n.grp) mountNode(n); if (!labels.some(L => L.n === n)) mountLabel(n); }
   for (const L of labels) { const n = byId[L.id]; if (n.added && L.el.textContent !== n.label) L.el.textContent = n.label; }
   for (const n of NODES) { if (n.meshKey !== n.hx + ',' + n.hz) buildNodeMesh(n); n.grp.position.set(n.x, 0, n.z); }
-  // cada planta sobre su proceso; solo se ven el suelo y las abiertas (una planta sin proceso no tiene origen)
-  for (const F of FLOORS.values()) { const o = floorOrigin(F.f); F.grp.visible = !!o && floorShown(F.f); if (o) F.grp.position.copy(o); }
-  // las asas, los márgenes y la flecha nueva se dibujan en la planta activa
-  for (const g of [handleGroup, marginGroup, linkGroup]) if (g.parent !== floorOf(activeFloor).grp) floorOf(activeFloor).grp.add(g);
-  for (const L of labels) {
-    const n = byId[L.id], o = floorOrigin(n.f) || ZERO;
-    L.pos.set(o.x + n.x, o.y + n.ht + .35, o.z + n.z); L.el.classList.toggle('locked', n.lock); L.el.classList.toggle('away', !floorShown(n.f));
-  }
   buildZones(); routeAll();
+  // cada planta sobre su proceso, con su valla si está abierta (04b-floors.js); las asas, los márgenes y la flecha nueva
+  // se dibujan en la planta activa
+  placeFloors();
+  for (const g of [handleGroup, marginGroup, linkGroup]) if (g.parent !== floorOf(activeFloor).grp) floorOf(activeFloor).grp.add(g);
+  syncLabels();
   nb = {}; for (const n of NODES) nb[n.id] = new Set([n.id]);
   for (const r of routes) { nb[r.a.id].add(r.b.id); nb[r.b.id].add(r.a.id); }
-  statsEl.textContent = routes.length + ' ' + TXT.routes + ' · ' + nBridges + ' ' + TXT.bridges + (nRelax ? ' · ' + nRelax + ' ' + TXT.relaxed : '') + (nUnrouted ? ' · ' + nUnrouted + ' ' + TXT.unrouted : '');
+  // el pie cuenta las rutas de la planta que se ve; data-* cuenta todas (lo comparan `finalize` y las pruebas)
+  const S = floorOf(activeFloor), nR = S.routes.length, st0 = S.stat;
+  statsEl.textContent = (activeFloor ? TXT.level + ' ' + openChain.length + ' · ' : '') + nR + ' ' + TXT.routes + ' · ' + st0.bridges + ' ' + TXT.bridges + (st0.relaxed ? ' · ' + st0.relaxed + ' ' + TXT.relaxed : '') + (st0.unrouted ? ' · ' + st0.unrouted + ' ' + TXT.unrouted : '');
   // estado legible por `isoflow shot` y por pruebas
-  Object.assign(document.body.dataset, { isoflow: 'ready', routes: routes.length, bridges: nBridges, relaxed: nRelax, tight: nTight, unrouted: nUnrouted });
+  Object.assign(document.body.dataset, { isoflow: 'ready', routes: routes.length, bridges: nBridges, relaxed: nRelax, tight: nTight, unrouted: nUnrouted, floor: activeFloor });
   focus();
   if (!infoEl.hidden) renderInfo();
 }
@@ -73,11 +92,12 @@ function fit(want = VIEWS[view]) {
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (const zn of ZONES) if (zn.f === activeFloor && zn.box) { const b = zn.box; x0 = Math.min(x0, b[0]); z0 = Math.min(z0, b[1]); x1 = Math.max(x1, b[2]); z1 = Math.max(z1, b[3]); }
   for (const n of onFloor()) { x0 = Math.min(x0, n.x - 2); x1 = Math.max(x1, n.x + 2); z0 = Math.min(z0, n.z - 2); z1 = Math.max(z1, n.z + 2); }
+  if (activeFloor) [x0, z0, x1, z1] = fenceBox(activeFloor);   // dentro de un proceso: toda su valla
   if (x0 === Infinity) { x0 = z0 = -6; x1 = z1 = 6; }   // planta vacía
   x0 += o.x; x1 += o.x; z0 += o.z; z1 += o.z;
   const keep = { ...st }; st.tx = (x0 + x1) / 2; st.tz = (z0 + z1) / 2; st.el = el; st.az = az; st.zoom = 1; applyCam();
   let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; const v = new T.Vector3();
-  for (const X of [x0 - 2, x1]) for (const Z of [z0 - 2, z1]) for (const Yy of [o.y, o.y + 2.8]) { v.set(X, Yy, Z).applyMatrix4(cam.matrixWorldInverse); a = Math.min(a, v.x); b = Math.max(b, v.x); c = Math.min(c, v.y); d = Math.max(d, v.y); }
+  for (const X of [x0 - 2, x1]) for (const Z of [z0 - 2, z1]) for (const Yy of [o.y, o.y + (activeFloor ? WALL_H + 1 : 2.8)]) { v.set(X, Yy, Z).applyMatrix4(cam.matrixWorldInverse); a = Math.min(a, v.x); b = Math.max(b, v.x); c = Math.min(c, v.y); d = Math.max(d, v.y); }
   const vw = cam.right - cam.left, vh = cam.top - cam.bottom, top = 86, bot = 40, hp = renderer.domElement.clientHeight || 1;
   const zoom = clampZ(Math.min(vw / (b - a), vh * (1 - (top + bot) / hp) / (d - c)) * .94);
   const mx = (a + b) / 2, my = (c + d) / 2;
@@ -160,4 +180,9 @@ function renderInfo() {
   const ins = uniq(edges.filter(e => e.b === n.id).map(e => e.a)), outs = uniq(edges.filter(e => e.a === n.id).map(e => e.b));
   infoConnN.textContent = TXT.inputs + ' ' + ins.length + ' · ' + TXT.outputs + ' ' + outs.length;
   row(TXT.inputs, links(ins), infoIO); row(TXT.outputs, links(outs), infoIO);
+  // expandir (un proceso de la planta activa) o contraer (un proceso abierto)
+  const ob = document.getElementById('infoOpen'), isOpen = openChain.includes(n.id);
+  ob.hidden = n.kind !== 'process' || (!isOpen && n.f !== activeFloor);
+  ob.querySelector('span').textContent = isOpen ? TXT.collapse : TXT.expand;
+  ob.onclick = () => { if (isOpen) closeFloor(openChain.indexOf(n.id)); else openFloor(n.id); };
 }

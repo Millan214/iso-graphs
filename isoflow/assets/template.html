@@ -21,6 +21,7 @@
     <h1>{{heading}}</h1>
     <p>{{subtitle}}</p>
     <p id="autoTag" class="auto" role="status" hidden></p>
+    <div id="crumbs" role="navigation" aria-label="{{t.floorsNav}}" hidden></div>
   </div>
   <nav>
     <button id="bView" class="view" type="button" aria-pressed="false" title="{{t.viewToggle}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></svg><span>{{t.top}}</span></button>
@@ -50,7 +51,7 @@
   <p id="infoDesc"></p>
   <dl id="infoDl"></dl>
   <details id="infoConn"><summary><span>{{t.connections}}</span><span id="infoConnN" class="cn"></span></summary><dl id="infoIO"></dl></details>
-  <div class="iact"><button id="infoDel" type="button" class="danger"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>{{t.ctxDelete}}</button></div>
+  <div class="iact"><button id="infoOpen" type="button" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/></svg><span></span></button><button id="infoDel" type="button" class="danger"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>{{t.ctxDelete}}</button></div>
   <p id="infoMsg" class="note" role="status"></p>
 </aside>
 <div id="edit" hidden><span id="editTxt"></span><button id="bInfo" type="button" hidden>{{t.details}}</button><button id="bAuto" type="button">{{t.autoRoute}}</button></div>

@@ -14,7 +14,7 @@ isoflow/
 │  ├─ build.mjs              ensamblado del HTML
 │  ├─ browser.mjs            Chrome/Edge sin interfaz: estado + captura
 │  └─ i18n.mjs               textos de la interfaz (es, en)
-├─ runtime/01…08-*.js        visor, por orden: arranque, escena, rutas, vista, edición, diseños, ordenar, bucle
+├─ runtime/01…08-*.js        visor, por orden: arranque, escena, rutas, vista, plantas abiertas (04b), edición, diseños, ordenar, bucle
 ├─ assets/template.html      HTML con marcadores {{…}} y {{t.clave}}
 ├─ assets/style.css
 ├─ assets/vendor/three.r128.min.js   para --inline-three y para la prueba en navegador
@@ -50,6 +50,7 @@ Los fragmentos de `runtime/` comparten ámbito: lo que declara uno lo ven los si
   - Cada planta es un grupo de Three.js (`floorOf(f).grp`) colocado en `floorOrigin(f)`, con sus rutas y sus zonas. `routeAll` solo vuelve a enrutar las plantas en las que algo ha cambiado.
   - `groundAt` y `isoflow.project` hablan en coordenadas de la planta activa.
   - Borrar un proceso borra lo que tiene dentro.
+  - `runtime/04b-floors.js` abre y cierra plantas (`openFloor`, `closeFloor`, `openChain`): la valla, la animación de subida, el velo que oscurece lo de abajo y las migas. Los objetos transparentes de una planta de nivel L se dibujan con `renderOrder` 10·L (el velo y el suelo de la valla, justo antes); las asas y los márgenes de la planta activa, por encima de todo (95–98).
 - **`model.mjs`, `router.mjs` y `arrange.mjs` no pueden tener `import`**: la build los rechaza. Si necesitas algo nuevo en los dos lados, ponlo en `model.mjs`.
 - **Para un texto nuevo de la interfaz**, añade la clave en todos los idiomas de `i18n.mjs`. En la plantilla va como `{{t.clave}}` y en el visor como `TXT.clave`. Una clave que falta hace fallar la build.
 - **Para un idioma nuevo**, copia un bloque de `i18n.mjs` y añade el código en `lib/spec.mjs` (lista de `meta.lang`) y en el esquema.

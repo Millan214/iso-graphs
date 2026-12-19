@@ -165,7 +165,7 @@ The diagram has:
 - orthogonal arrows with rounded bends that enter and leave every node straight, run bundled in adjacent lanes, go around each other rather than cross (with a bridge when a detour would be too long) and never share a segment;
 - animated streaks that show the direction of flow.
 
-Readers can drag, resize and delete nodes, double-click one to read its description, anchor and bend arrows, undo, press **Tidy up** to get a proposed rearrangement with fewer crossings (apply or discard it; locked boxes stay put), and save named layouts; a layout marked as default opens with the page and saves every change automatically.
+Readers can drag, resize and delete nodes, expand a process into a floor of its own to see its sub-steps, double-click one to read its description, anchor and bend arrows, undo, press **Tidy up** to get a proposed rearrangement with fewer crossings (apply or discard it; locked boxes stay put), and save named layouts; a layout marked as default opens with the page and saves every change automatically.
 
 It ships as a [Claude Code](https://claude.com/claude-code) skill, `isoflow/`, with a dependency-free Node CLI:
 - `validate`, `place`, `arrange`, `check`, `build` and `finalize`;

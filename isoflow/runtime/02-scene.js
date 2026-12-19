@@ -23,6 +23,8 @@ function floorOf(f) {
   return F;
 }
 const floorShown = f => f === '' || openChain.includes(f);
+// nivel de una planta abierta (0 el suelo, 1 la del primer proceso abierto…); decide el orden de dibujo de lo transparente
+const levelOf = f => f === '' ? 0 : openChain.indexOf(f) + 1;
 // origen en el mundo de la planta f (null si su proceso ya no existe)
 function floorOrigin(f) {
   if (f === '') return ZERO;
@@ -74,10 +76,10 @@ function buildZones() {
     z.live = z.members.filter(id => byId[id]);
     if (!z.live.length) { z.box = null; continue; }
     const [x0, z0, x1, z1] = z.box = Model.zoneBox({ members: z.live, pad: z.pad }, byId), zg = floorOf(z.f).zoneGrp;
-    const P = []; dashRect(P, z.box, .07, .012);
-    zg.add(quadsMesh(P, z.dm));
+    const P = [], lv = 10 * Math.max(0, levelOf(z.f)); dashRect(P, z.box, .07, .012);
+    const line = quadsMesh(P, z.dm); line.renderOrder = lv; zg.add(line);
     const f = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), z.fm);
-    f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, .006, (z0 + z1) / 2); zg.add(f);
+    f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, .006, (z0 + z1) / 2); f.renderOrder = lv; zg.add(f);
   }
   placeZoneLabels();
 }
@@ -103,7 +105,7 @@ function makeZoneLabels() {
   placeZoneLabels();
 }
 function placeZoneLabels() {
-  for (const z of ZONES) { if (!z.lab) continue; z.lab.visible = !!z.box; if (!z.box) continue; const [PW, PH] = z.lab.userData.sz, [x0, , , z1] = z.box; z.lab.position.set(x0 - .05 - PH / 2, .015, z1 - .2 - PW / 2); }
+  for (const z of ZONES) { if (!z.lab) continue; z.lab.visible = !!z.box; z.lab.renderOrder = 10 * Math.max(0, levelOf(z.f)) + 1; if (!z.box) continue; const [PW, PH] = z.lab.userData.sz, [x0, , , z1] = z.box; z.lab.position.set(x0 - .05 - PH / 2, .015, z1 - .2 - PW / 2); }
   dirty = true;
 }
 

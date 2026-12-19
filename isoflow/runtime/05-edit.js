@@ -270,6 +270,7 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'Escape' && !layEl.hidden) closeLay();
   else if (e.key === 'Escape' && !infoEl.hidden) closeInfo();
   else if (e.key === 'Escape' && sel) { sel = null; focus(); }
+  else if (e.key === 'Escape' && openChain.length && !typing(e)) closeFloor();
   else if (e.key === 'Enter' && e.target === stage && sel && sel.t === 'node') { e.preventDefault(); openInfo(sel.id); }
   else if ((e.key === 'Delete' || e.key === 'Backspace') && sel && !link && (e.target === stage || e.target === document.body)) { e.preventDefault(); flushKb(); deleteSelected(); }
   else if (sel && sel.t === 'node' && e.key.startsWith('Arrow') && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -295,7 +296,9 @@ const ICONS = {
   process: '<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>',
   database: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
   link: '<circle cx="6" cy="12" r="2.5"/><path d="M8.5 12H19M15 8l4 4-4 4"/>',
-  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+  expand: '<path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/>',
+  down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'
 };
 function flash(t) { note = t; focus(); clearTimeout(noteTimer); noteTimer = setTimeout(() => { note = ''; focus(); }, 2600); }
 function closeCtx(refocus) { if (ctxEl.hidden) return; ctxEl.hidden = true; if (refocus) stage.focus(); }
@@ -310,6 +313,7 @@ function openCtx(cx, cy, at) {
   const head = document.createElement('div'); head.className = 'ch'; ctxEl.append(head);
   if (at.node) {
     head.textContent = nameOf(at.node);
+    if (at.node.kind === 'process') ctxItem('expand', TXT.expand, b => { b.onclick = () => { closeCtx(); openFloor(at.node.id); stage.focus(); }; });
     // se empieza a tender al pulsar: así se puede arrastrar desde la opción hasta el destino sin soltar
     ctxItem('link', TXT.ctxLink, b => {
       b.addEventListener('pointerdown', e => { if (e.button) return; if (b.hasPointerCapture && b.hasPointerCapture(e.pointerId)) b.releasePointerCapture(e.pointerId); startLink(at.node, e); });
@@ -322,6 +326,11 @@ function openCtx(cx, cy, at) {
   } else {
     head.textContent = TXT.ctxAdd;
     for (const k of ADD_KINDS) ctxItem(k, TXT['kind_' + k], b => { b.onclick = () => { closeCtx(true); addObject(k, at.g); }; });
+    if (openChain.length) {   // dentro de un proceso: volver a la planta de abajo
+      const below = openChain.length > 1 ? nameOf(byId[openChain[openChain.length - 2]]) : TXT.ground;
+      const sep = document.createElement('div'); sep.className = 'ch'; sep.textContent = TXT.level + ' ' + openChain.length; ctxEl.append(sep);
+      ctxItem('down', TXT.backTo.replace('{name}', below), b => { b.onclick = () => { closeCtx(true); closeFloor(); }; });
+    }
   }
   ctxEl.hidden = false;
   const w = ctxEl.offsetWidth, h = ctxEl.offsetHeight;
@@ -389,7 +398,7 @@ function drawLink() {
   dashLine(P, s[0], s[1], bx, bz, .14, Y, .5, .25);
   P.push(e[0], Y, e[1], bx - uz * AW, Y, bz + ux * AW, bx + uz * AW, Y, bz - ux * AW);   // punta de flecha
   linkMat.opacity = link.to ? 1 : .65;
-  const m = quadsMesh(P, linkMat); m.renderOrder = 19; linkGroup.add(m);
+  const m = quadsMesh(P, linkMat); m.renderOrder = 98; linkGroup.add(m);
 }
 function startLink(n, e) {
   closeMenu(); showMargins(null); link = { from: n, to: null, g: e ? groundAt(e.clientX, e.clientY) : null };

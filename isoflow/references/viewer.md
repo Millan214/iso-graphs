@@ -21,7 +21,7 @@
 - **Detalles**: doble clic en un nodo (o el botón **Detalles** de la barra inferior, o Intro con el nodo seleccionado) abre un panel a la izquierda con su nombre, tipo, `description`, tono, zona y posición. Con el panel abierto, seleccionar otro nodo lo muestra. Escape o × lo cierran.
   - Las entradas y salidas van en la sección plegable **Conexiones**, cerrada al principio; su cabecera dice cuántas hay. Cada una es un botón que lleva a ese nodo. Si se abre, sigue abierta al pasar a otro nodo.
   - El botón **Borrar** del pie del panel borra el nodo.
-- **Borrar**: la tecla Supr (o Retroceso) borra el nodo o la flecha seleccionados; también la opción **Borrar** del menú contextual de un nodo, **Borrar conexión** del de una flecha y el botón del panel de detalles. Un nodo se lleva sus flechas. Es un paso de deshacer y la barra inferior lo recuerda («Ctrl+Z lo recupera»).
+- **Borrar**: borrar un proceso borra también lo que tiene dentro. La tecla Supr (o Retroceso) borra el nodo o la flecha seleccionados; también la opción **Borrar** del menú contextual de un nodo, **Borrar conexión** del de una flecha y el botón del panel de detalles. Un nodo se lleva sus flechas. Es un paso de deshacer y la barra inferior lo recuerda («Ctrl+Z lo recupera»).
   - Los nodos de la especificación borrados se apuntan en el diseño (`del`), no en la especificación; **Diseño original** los devuelve todos.
   - Una zona cuyos nodos se han borrado todos deja de dibujarse; si queda alguno, se ajusta a los que quedan.
 - **Fijar posición**: el botón que hay junto a la posición en el panel de detalles pone un candado al nodo (se ve en su etiqueta). **Ordenar** no mueve los nodos con candado; a mano se siguen pudiendo arrastrar. El candado se guarda con el diseño y sale de la especificación con `"lock": true`.
@@ -37,9 +37,32 @@
 - **Diseño original** vuelve a la especificación (posiciones, tamaños, candados y nodos borrados).
 - Al pasar el ratón por un nodo o una flecha se resaltan sus conexiones y lo demás se atenúa.
 
+## Expandir un proceso (plantas)
+
+Un proceso puede tener nodos dentro (`parent` en la especificación) o recibirlos en el visor. Las etiquetas de los procesos que ya tienen algo dentro llevan una marca de capas.
+
+- **Expandir**: clic derecho sobre el proceso → **Expandir** (es la primera opción), o el botón **Expandir** del panel de detalles.
+  - El proceso sube a una planta superior y crece hasta abarcar lo que tiene dentro (más un margen; vacío, 12×12 celdas). Pierde la tapa y sus paredes se desvanecen hacia arriba, como una valla. Unas líneas finas unen su sitio en la planta de abajo con las esquinas de la valla.
+  - Su nombre pasa a la esquina de atrás de la valla.
+  - La cámara encuadra la planta nueva.
+- **Plantas de abajo**: no se mueven ni se vuelven a enrutar.
+  - Se oscurecen (un velo por planta abierta, así que el suelo queda más oscuro cuanto más arriba se está) y no se pueden editar.
+  - Sus etiquetas se atenúan, y las que quedan detrás de la valla se esconden.
+  - Las flechas de fuera siguen llegando al sitio del proceso en el suelo.
+- **Dentro de la planta** se edita como en el suelo: mover, cambiar de tamaño, conectar, borrar, **Ordenar** y **Añadir objeto** (lo añadido queda dentro de ese proceso). Un proceso de dentro también se expande. La valla crece si un nodo se acerca a su borde.
+- **Una sola cadena abierta**: suelo › proceso › proceso… Para abrir otro proceso del suelo hay que volver antes al suelo.
+- **Volver abajo**:
+  - Escape (si no hay nada seleccionado ni ningún panel abierto) cierra la planta de arriba.
+  - El menú contextual sobre el fondo tiene **Volver a «…»**.
+  - El botón **Contraer** del panel de detalles del proceso abierto.
+  - Las migas bajo el título (**Suelo › ingest › …**) cierran hasta esa planta.
+  - Al cerrar, el proceso queda seleccionado y la cámara vuelve al encuadre de antes de abrirlo.
+- **Lo que no cambia el diagrama**: abrir y cerrar no es un paso de deshacer ni se guarda. Si se deshace o se carga un diseño en el que ya no está un proceso abierto, su planta se cierra.
+- **Pie**: dentro de un proceso, cuenta las rutas de esa planta («Nivel 1 · 3 rutas · 0 puentes»); en el suelo, las del suelo.
+
 ## Ordenar (botón «Ordenar»)
 
-Propone otra colocación de los nodos con las flechas más limpias. Es el mismo motor que `isoflow arrange`: prueba intercambios y desplazamientos, enruta cada intento y se queda con el mejor.
+Propone otra colocación de los nodos de la planta que se ve (el suelo o el proceso abierto) con las flechas más limpias. Es el mismo motor que `isoflow arrange`: prueba intercambios y desplazamientos, enruta cada intento y se queda con el mejor.
 
 - Mientras busca, la barra inferior dice cuántas disposiciones lleva probadas y hay un botón **Cancelar** (o Escape). Unos segundos en un diagrama de 15–20 nodos.
 - Al terminar, la propuesta se ve sobre el diagrama y la barra da el antes y el después: «cruces 2 → 0 · giros 31 → 20 · 12 nodos movidos».
@@ -70,9 +93,9 @@ El estado de trabajo actual se guarda siempre en el navegador (`<storageKey>-lay
 
 El formato de exportación es:
 ```json
-{ "format": "isoflow-layout", "version": 1, "diagram": "<meta.id>", "name": "…", "layout": { "n": { "<id>": [x, z, hx, hz, candado] }, "e": [{ "a", "b", "sp", "tp", "w" }], "add": [{ "id", "kind", "label", "tier", "icon" }], "del": ["<id>"] } }
+{ "format": "isoflow-layout", "version": 1, "diagram": "<meta.id>", "name": "…", "layout": { "n": { "<id>": [x, z, hx, hz, candado] }, "e": [{ "a", "b", "sp", "tp", "w" }], "add": [{ "id", "kind", "label", "tier", "icon", "p" }], "del": ["<id>"] } }
 ```
-`hx`/`hz` son el medio tamaño de cada nodo y `candado` es 1 si tiene la posición fijada; `add` lista los objetos añadidos desde el menú contextual (su posición va en `n`; un diseño sin `add` no tiene ninguno), y `del`, los ids de la especificación borrados en el visor (sin `del` no falta ninguno). Los diseños antiguos, con `[x, z]` o `[x, z, hx, hz]`, se siguen leyendo (con el tamaño y el candado de la especificación). Al importar también se acepta un objeto `layout` a secas, con `n` y `e`.
+`hx`/`hz` son el medio tamaño de cada nodo y `candado` es 1 si tiene la posición fijada; `add` lista los objetos añadidos desde el menú contextual (su posición va en `n`; `p` es el proceso en el que están, si no están en el suelo; un diseño sin `add` no tiene ninguno), y `del`, los ids de la especificación borrados en el visor (sin `del` no falta ninguno). Los diseños antiguos, con `[x, z]` o `[x, z, hx, hz]`, se siguen leyendo (con el tamaño y el candado de la especificación). Al importar también se acepta un objeto `layout` a secas, con `n` y `e`.
 
 ## Animación y accesibilidad
 
@@ -84,4 +107,4 @@ El formato de exportación es:
 
 ## Depuración
 
-`window.isoflow` expone `spec`, `layout()`, `project(x, z, y)` (punto de la cuadrícula → coordenadas de pantalla, para simular el puntero en pruebas) y `routes` (cada ruta con sus puntos, sus puentes y si comparte tramos). Además, `<body>` publica `data-isoflow="ready|error"`, `data-routes`, `data-bridges`, `data-relaxed`, `data-tight` (extremos que giran pegados a un nodo) y `data-unrouted`, que son los que lee `finalize`.
+`window.isoflow` expone `spec`, `layout()`, `project(x, z, y)` (punto de la planta activa → coordenadas de pantalla, para simular el puntero en pruebas), `routes` (cada ruta con su planta, sus puntos, sus puentes y si comparte tramos), `open(id)` y `close(k)` (expandir un proceso de la planta activa; dejar `k` plantas abiertas), `floor` (la planta activa: `''` o el id del proceso) y `chain` (los procesos abiertos). Además, `<body>` publica `data-isoflow="ready|error"`, `data-routes`, `data-bridges`, `data-relaxed`, `data-tight` (extremos que giran pegados a un nodo) y `data-unrouted`, que son los que lee `finalize` (suman todas las plantas), y `data-floor`, la planta activa.

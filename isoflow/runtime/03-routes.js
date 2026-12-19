@@ -133,7 +133,7 @@ const handleGroup = new T.Group();
 const hRing = new T.RingGeometry(.15, .26, 28), hDisk = new T.CircleGeometry(.26, 28), hBack = new T.CircleGeometry(.34, 28);
 const hMat = new T.MeshBasicMaterial({ color: 0xf2f2f2, depthTest: false }), hBackMat = new T.MeshBasicMaterial({ color: COL.bg, depthTest: false });
 function addHandle(x, z, geo, mat) {
-  for (const [g, m, o] of [[hBack, hBackMat, 20], [geo, mat, 21]]) { const h = new T.Mesh(g, m); h.rotation.x = -Math.PI / 2; h.position.set(x, .08, z); h.renderOrder = o; handleGroup.add(h); }
+  for (const [g, m, o] of [[hBack, hBackMat, 96], [geo, mat, 97]]) { const h = new T.Mesh(g, m); h.rotation.x = -Math.PI / 2; h.position.set(x, .08, z); h.renderOrder = o; handleGroup.add(h); }
 }
 /* asas de tamaño: un cuadrado en las tres esquinas visibles del nodo seleccionado. La cámara mira siempre desde +x+z,
    así que la esquina −x−z queda detrás del nodo y su asa taparía la cara superior (y robaría los clics al nodo). */
@@ -141,7 +141,7 @@ const SIZE_OUT = .35;                                        // separación entr
 const hSq = new T.PlaneGeometry(.36, .36), hSqBack = new T.PlaneGeometry(.52, .52);
 const sizeCorners = n => [[1, 1], [1, -1], [-1, 1]].map(([sx, sz]) => ({ sx, sz, x: n.x + sx * (n.vx + SIZE_OUT), z: n.z + sz * (n.vz + SIZE_OUT) }));
 function addSquare(x, z) {
-  for (const [g, m, o] of [[hSqBack, hBackMat, 20], [hSq, hMat, 21]]) { const h = new T.Mesh(g, m); h.rotation.x = -Math.PI / 2; h.position.set(x, .08, z); h.renderOrder = o; handleGroup.add(h); }
+  for (const [g, m, o] of [[hSqBack, hBackMat, 96], [hSq, hMat, 97]]) { const h = new T.Mesh(g, m); h.rotation.x = -Math.PI / 2; h.position.set(x, .08, z); h.renderOrder = o; handleGroup.add(h); }
 }
 /* margen de colisión: mientras se mueve o redimensiona un nodo se ve el área que reserva (su medio tamaño + MIN_GAP/2
    por lado), y la de los nodos cercanos. Dos nodos chocan justo cuando sus márgenes se solapan (Router.canPlace),
@@ -157,9 +157,10 @@ function addMargin(box, color, k, solid) {
   const line = new T.MeshBasicMaterial({ color, transparent: true, opacity: .9 * k, depthWrite: false, side: T.DoubleSide });
   const fillM = new T.MeshBasicMaterial({ color, transparent: true, opacity: .1 * k, depthWrite: false });
   marginMats.push(line, fillM);
-  const P = []; if (solid) dashRect(P, box, .07, .016, 1e9, 0); else dashRect(P, box, .06, .016, .3, .22); marginGroup.add(quadsMesh(P, line));
+  // por encima del suelo y de las paredes de cualquier planta abierta (renderOrder de 04b-floors.js)
+  const P = []; if (solid) dashRect(P, box, .07, .016, 1e9, 0); else dashRect(P, box, .06, .016, .3, .22); const lm = quadsMesh(P, line); lm.renderOrder = 95; marginGroup.add(lm);
   const [x0, z0, x1, z1] = box, f = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), fillM);
-  f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, .009, (z0 + z1) / 2); marginGroup.add(f);
+  f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, .009, (z0 + z1) / 2); f.renderOrder = 95; marginGroup.add(f);
 }
 // n: nodo que se mueve (null quita los márgenes) · block: nodos que han impedido el último movimiento
 function showMargins(n, block = []) {
