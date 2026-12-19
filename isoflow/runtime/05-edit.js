@@ -6,7 +6,8 @@ let tidyBefore = null, tidyRun = null;
 let link = null, note = '', noteTimer = 0;
 const editEl = document.getElementById('edit'), editTxt = document.getElementById('editTxt'), bAutoEl = document.getElementById('bAuto'), bInfoEl = document.getElementById('bInfo');
 function focus() {
-  if (sel && sel.t === 'edge' && !edges.includes(sel.e)) sel = null;
+  if (sel && (sel.t === 'edge' ? !edges.includes(sel.e) : !byId[sel.id])) sel = null;
+  if (hov && (hov.t === 'edge' ? !edges.includes(hov.e) : !byId[hov.id])) hov = null;
   const f = sel || hov;
   for (const r of routes) {
     const on = !f || (f.t === 'node' ? (r.a.id === f.id || r.b.id === f.id) : r.e === f.e);
@@ -129,7 +130,8 @@ function undo() {
 bUndo.onclick = undo;
 document.getElementById('bOrig').onclick = () => {
   const before = snap();
-  for (const n of NODES.filter(n => n.added)) dropAdded(n);   // el diseño original no tiene objetos añadidos
+  for (const n of NODES.filter(n => n.added)) removeNode(n);   // el diseño original no tiene objetos añadidos
+  for (const n of SPEC_NODES) restoreSpec(n);                    // y tiene todos los de la especificación
   for (const n of NODES) { n.x = n.x0; n.z = n.z0; n.lock = n.lock0; Model.sizeNode(n, n.hx0, n.hz0); }
   edges = Model.freshEdges(SPEC.edges);
   sel = null; hov = null; rebuild(); commit(before);
@@ -139,6 +141,21 @@ bAutoEl.onclick = () => {
   if (!sel || sel.t !== 'edge') return; const before = snap(), e = sel.e;
   e.sp = null; e.tp = null; e.wps = []; rebuild(); commit(before);
 };
+/* borrar: un nodo se lleva sus flechas. Es un paso de deshacer; los de la especificación se apuntan en el diseño (del). */
+function deleteNode(n) {
+  if (!n || byId[n.id] !== n) return;
+  const before = snap(); removeNode(n);
+  sel = null; hov = null; rebuild(); commit(before);   // rebuild cierra el panel de detalles si era de este nodo
+  flash(TXT.removed.replace('{name}', nameOf(n)));
+}
+function deleteEdge(e) {
+  if (!edges.includes(e)) return;
+  const before = snap(); edges = edges.filter(x => x !== e);
+  sel = null; hov = null; rebuild(); commit(before);
+  flash(TXT.removed.replace('{name}', nameOf(byId[e.a]) + ' → ' + nameOf(byId[e.b])));
+}
+function deleteSelected() { if (!sel) return; if (sel.t === 'node') deleteNode(byId[sel.id]); else deleteEdge(sel.e); }
+document.getElementById('infoDel').onclick = () => deleteNode(byId[infoId]);
 
 /* ---------- puntero: arrastrar, pellizcar, rueda ---------- */
 const ptrs = new Map(); let drag = null, pinch = null, moved = 0, downAt = null;
@@ -249,6 +266,7 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'Escape' && !infoEl.hidden) closeInfo();
   else if (e.key === 'Escape' && sel) { sel = null; focus(); }
   else if (e.key === 'Enter' && e.target === stage && sel && sel.t === 'node') { e.preventDefault(); openInfo(sel.id); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && sel && !link && (e.target === stage || e.target === document.body)) { e.preventDefault(); flushKb(); deleteSelected(); }
   else if (sel && sel.t === 'node' && e.key.startsWith('Arrow') && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault();
     const n = byId[sel.id], [dx, dz] = keyStep(e.key), k = e.shiftKey ? MAJOR : 1;
@@ -271,7 +289,8 @@ const ICONS = {
   source: '<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 10h8M8 14h5"/>',
   process: '<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>',
   database: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
-  link: '<circle cx="6" cy="12" r="2.5"/><path d="M8.5 12H19M15 8l4 4-4 4"/>'
+  link: '<circle cx="6" cy="12" r="2.5"/><path d="M8.5 12H19M15 8l4 4-4 4"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'
 };
 function flash(t) { note = t; focus(); clearTimeout(noteTimer); noteTimer = setTimeout(() => { note = ''; focus(); }, 2600); }
 function closeCtx(refocus) { if (ctxEl.hidden) return; ctxEl.hidden = true; if (refocus) stage.focus(); }
@@ -280,7 +299,7 @@ function ctxItem(icon, text, act) {
   b.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[icon] + '</svg>';
   b.append(document.createTextNode(text)); act(b); ctxEl.append(b); return b;
 }
-// at: {node} o {g: punto del suelo} · cx, cy: dónde se abre, en pantalla
+// at: {node}, {edge} o {g: punto del suelo} · cx, cy: dónde se abre, en pantalla
 function openCtx(cx, cy, at) {
   closeMenu(); ctxEl.textContent = ''; ctxEl.setAttribute('aria-label', TXT.ctxLabel);
   const head = document.createElement('div'); head.className = 'ch'; ctxEl.append(head);
@@ -291,6 +310,10 @@ function openCtx(cx, cy, at) {
       b.addEventListener('pointerdown', e => { if (e.button) return; if (b.hasPointerCapture && b.hasPointerCapture(e.pointerId)) b.releasePointerCapture(e.pointerId); startLink(at.node, e); });
       b.addEventListener('click', e => { if (!link) startLink(at.node, null); closeCtx(); });
     });
+    ctxItem('trash', TXT.ctxDelete, b => { b.classList.add('danger'); b.onclick = () => { closeCtx(true); deleteNode(at.node); }; });
+  } else if (at.edge) {
+    head.textContent = nameOf(byId[at.edge.a]) + ' → ' + nameOf(byId[at.edge.b]);
+    ctxItem('trash', TXT.ctxDeleteEdge, b => { b.classList.add('danger'); b.onclick = () => { closeCtx(true); deleteEdge(at.edge); }; });
   } else {
     head.textContent = TXT.ctxAdd;
     for (const k of ADD_KINDS) ctxItem(k, TXT['kind_' + k], b => { b.onclick = () => { closeCtx(true); addObject(k, at.g); }; });
@@ -305,12 +328,14 @@ stage.addEventListener('contextmenu', e => {
   if (link) { endLink(); return; }
   if (drag) { settle(); if (drag.before) commit(drag.before); drag = null; pinch = null; ptrs.clear(); }   // pulsación larga en pantallas táctiles
   showMargins(null);
-  const id = pickNode(e.clientX, e.clientY);
-  openCtx(e.clientX, e.clientY, id ? { node: byId[id] } : { g: groundAt(e.clientX, e.clientY) });
+  const id = pickNode(e.clientX, e.clientY), h = id ? null : hitTest(e.clientX, e.clientY, !!e.pointerType && e.pointerType !== 'mouse');
+  openCtx(e.clientX, e.clientY, id ? { node: byId[id] } : h.t === 'size' ? { node: h.n } : h.e ? { edge: h.e } : { g: groundAt(e.clientX, e.clientY) });
 });
 function ctxFromKeyboard() {
   const n = sel && sel.t === 'node' ? byId[sel.id] : null, b = renderer.domElement.getBoundingClientRect();
+  const r = sel && sel.t === 'edge' ? routes.find(r => r.e === sel.e) : null;
   if (n) { const p = window.isoflow.project(n.x, n.z, n.ht); openCtx(p.x, p.y, { node: n }); }
+  else if (r) { const m = r.pts[r.pts.length >> 1], p = window.isoflow.project(m[0], m[1]); openCtx(p.x, p.y, { edge: r.e }); }
   else { const cx = b.left + b.width / 2, cy = b.top + b.height / 2; openCtx(cx, cy, { g: groundAt(cx, cy) }); }
 }
 ctxEl.addEventListener('keydown', e => {

@@ -8,16 +8,16 @@
   },
   "palette": { "staging": "#5aa9e6", "warehouse": "#7bd389", "mart": "#f2c14e", "dlq": "#ff7f7f" },
   "nodes": [
-    { "id": "hook", "label": "Stripe webhook", "kind": "source", "icon": "API", "description": "Stripe sends an event for every order and payment." },
-    { "id": "csv", "label": "orders.csv", "kind": "source", "icon": "CSV", "description": "Nightly export of historical orders from the legacy shop." },
-    { "id": "ingest", "label": "ingest", "kind": "process", "description": "Receives the webhook events and the CSV file, validates their shape and lands them in staging." },
-    { "id": "st_orders", "label": "stg_orders", "kind": "database", "tier": "staging" },
-    { "id": "st_pay", "label": "stg_payments", "kind": "database", "tier": "staging" },
-    { "id": "clean", "label": "clean & join", "kind": "process", "description": "Deduplicates orders, joins them with their payments and normalises currencies." },
-    { "id": "wh_orders", "label": "fct_orders", "kind": "database", "tier": "warehouse", "description": "One row per paid order, the warehouse's source of truth." },
-    { "id": "agg", "label": "aggregate", "kind": "process", "description": "Builds daily revenue per product and country." },
-    { "id": "mart", "label": "mart_revenue", "kind": "database", "tier": "mart", "description": "Revenue tables read by the finance dashboards." },
-    { "id": "dlq", "name": "dead letters", "kind": "database", "tier": "dlq", "description": "Records that failed validation or joining, kept for replay." }
+    { "id": "hook", "label": "Stripe webhook", "kind": "source", "icon": "API", "description": "Stripe calls this endpoint for every order and payment event (order.created, payment_intent.succeeded, charge.refunded…). Each event carries its own id, so the same event can safely arrive twice.\n\nEvents arrive within seconds of happening, which makes this the fresh source; anything older than the last nightly CSV comes from the export instead." },
+    { "id": "csv", "label": "orders.csv", "kind": "source", "icon": "CSV", "description": "Nightly export of historical orders from the legacy shop, written at 02:00 as a single comma-separated file with one row per order line.\n\nIt covers everything before the switch to Stripe and is the only place where old refunds and manual adjustments live. The file is replaced, not appended, so each run reads it whole." },
+    { "id": "ingest", "label": "ingest", "kind": "process", "description": "Receives the webhook events and the nightly CSV, checks that each record has the fields and types the staging tables expect, and lands it unchanged in staging: orders go to stg_orders, payments to stg_payments.\n\nNothing is transformed here, so staging stays a faithful copy of what the sources sent. Records that fail the shape check (missing ids, unparseable amounts, unknown event types) go to the dead-letter queue with the reason attached." },
+    { "id": "st_orders", "label": "stg_orders", "kind": "database", "tier": "staging", "description": "Raw orders exactly as they arrived, one row per webhook event or CSV line, with the source and the arrival time added. Duplicates are expected here and are removed in the next step." },
+    { "id": "st_pay", "label": "stg_payments", "kind": "database", "tier": "staging", "description": "Raw payment events (charges, refunds and disputes) as Stripe sent them, with amounts still in their original currency. Kept for 90 days so any day can be reprocessed." },
+    { "id": "clean", "label": "clean & join", "kind": "process", "description": "Deduplicates orders by their source id, keeping the latest version of each, and joins every order with its payments to work out what was actually paid and refunded.\n\nAmounts are converted to euros with the exchange rate of the payment day. Orders that cannot be matched with a payment after 48 hours, or whose totals don't add up, go to the dead-letter queue instead of the warehouse." },
+    { "id": "wh_orders", "label": "fct_orders", "kind": "database", "tier": "warehouse", "description": "One row per paid order: customer, products, country, amount in euros and refund status. This is the warehouse's source of truth for orders; every report and dashboard reads from it or from tables built on it." },
+    { "id": "agg", "label": "aggregate", "kind": "process", "description": "Runs after each load and rebuilds daily revenue per product and country from fct_orders: gross sales, refunds and net revenue. Days that received late payments or refunds are recomputed, so past figures can change for a few days." },
+    { "id": "mart", "label": "mart_revenue", "kind": "database", "tier": "mart", "description": "Small, pre-aggregated revenue tables read by the finance dashboards and the monthly close. Shaped for fast reads: one row per day, product and country, already in euros." },
+    { "id": "dlq", "name": "dead letters", "kind": "database", "tier": "dlq", "description": "Records that failed validation in ingest or could not be joined in clean, each stored with the step that rejected it, the reason and the original payload.\n\nSomeone reviews it daily; once the cause is fixed, the records are replayed through ingest and continue down the pipeline as if they had just arrived." }
   ],
   "edges": [
     ["hook", "ingest"], ["csv", "ingest"],

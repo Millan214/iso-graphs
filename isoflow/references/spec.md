@@ -27,7 +27,11 @@ El esquema completo está en `schemas/isoflow.schema.json`. Aquí van el sentido
 | `process` | Caja gris con un motor dibujado encima | Lo que transforma o mueve datos: ingesta, limpieza, promoción, agregados |
 | `database` | Cilindro clásico con anillos, del color de su `tier` | Tablas, almacenes, colas internas, cuarentena |
 
-- `description` (opcional) dice qué es o qué hace el nodo en 1–4 frases; aparece en el panel de detalles al hacer doble clic en él. Ponla cuando el usuario explique los pasos: es lo que lee quien abre el diagrama.
+- `description` (opcional) explica el nodo a quien abre el diagrama; aparece en el panel de detalles al hacer doble clic en él. Ponla cuando el usuario explique los pasos.
+  - Escribe uno o dos párrafos, unas 3–6 frases (300–700 caracteres): qué es o qué hace, qué recibe y qué produce, y lo que importa para entenderlo (reglas que aplica, frecuencia, volumen, qué pasa con los registros que fallan).
+  - Separa los párrafos con `\n\n`; el panel respeta los saltos de línea.
+  - Usa solo lo que sabes: no inventes horarios, cifras ni reglas. Un nodo del que solo sabes el nombre puede ir con una frase o sin descripción.
+  - `check` avisa a partir de 2000 caracteres.
 - `lock` (opcional, `true`) fija el nodo en su `x`/`z`: ni `arrange` ni el botón **Ordenar** del visor lo mueven (quien abre la página puede arrastrarlo a mano y quitar el candado en el panel de detalles). Úsalo cuando el usuario quiera una pieza en un sitio concreto; sin `x`/`z` no fija nada.
 - `label` flota sobre el nodo en el color de su tono. Escríbelo como lo escribe el usuario (nombres de tabla tal cual, `snake_case` incluido).
 - `size` es el medio tamaño en celdas. Usa `[2, 1]` para un proceso que recibe muchas flechas (más puertos) y `2` para una base de datos destacada, como la cuarentena.

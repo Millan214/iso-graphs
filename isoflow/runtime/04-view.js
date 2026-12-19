@@ -102,7 +102,7 @@ document.getElementById('bReset').onclick = () => { view = 'iso'; bView.setAttri
 /* ---------- panel de detalles de un nodo (doble clic, botón «Detalles» o Intro) ---------- */
 const infoEl = document.getElementById('info'), infoName = document.getElementById('infoName'), infoSw = document.getElementById('infoSw'),
   infoKind = document.getElementById('infoKind'), infoDesc = document.getElementById('infoDesc'), infoDl = document.getElementById('infoDl'),
-  infoMsg = document.getElementById('infoMsg');
+  infoMsg = document.getElementById('infoMsg'), infoIO = document.getElementById('infoIO'), infoConnN = document.getElementById('infoConnN');
 let infoId = null;
 const hexOf = tier => '#' + new T.Color(COL[tier]).getHexString();
 function openInfo(id) {
@@ -118,8 +118,8 @@ function renderInfo() {
   infoName.textContent = nameOf(n);
   infoKind.textContent = (TXT['kind_' + n.kind] || n.kind) + (n.label && n.name && n.name !== n.label ? ' · ' + n.name : '');
   const desc = n.description || ''; infoDesc.textContent = desc || TXT.noDesc; infoDesc.classList.toggle('none', !desc);
-  infoDl.textContent = '';
-  const row = (k, v) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; if (typeof v === 'string') dd.textContent = v; else dd.append(v); infoDl.append(dt, dd); };
+  infoDl.textContent = ''; infoIO.textContent = '';
+  const row = (k, v, dl = infoDl) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; if (typeof v === 'string') dd.textContent = v; else dd.append(v); dl.append(dt, dd); };
   // enlaces a los nodos vecinos: seleccionan ese nodo y muestran sus detalles
   const links = ids => {
     const box = document.createElement('div'); box.className = 'links';
@@ -134,11 +134,8 @@ function renderInfo() {
   const uniq = a => [...new Set(a)];
   if (n.kind === 'source') row(TXT.icon, n.icon);
   row(TXT.tier, n.tier);
-  row(TXT.size, sizeStepper(n));
-  const zs = ZONES.filter(z => z.members.includes(n.id)).map(z => z.label).filter(Boolean);
+  const zs = ZONES.filter(z => z.live && z.live.includes(n.id)).map(z => z.label).filter(Boolean);
   if (zs.length) row(TXT.zone, zs.join(', '));
-  row(TXT.inputs, links(uniq(edges.filter(e => e.b === n.id).map(e => e.a))));
-  row(TXT.outputs, links(uniq(edges.filter(e => e.a === n.id).map(e => e.b))));
   // posición y candado: un nodo bloqueado no lo mueve «Ordenar» (a mano sí se puede)
   const pos = document.createElement('div'); pos.className = 'step';
   const xy = document.createElement('span'); xy.textContent = 'x ' + n.x + ' · z ' + n.z; xy.style.color = 'inherit';
@@ -146,27 +143,8 @@ function renderInfo() {
   lk.setAttribute('aria-pressed', String(n.lock)); lk.textContent = n.lock ? TXT.locked : TXT.lock; lk.title = TXT.lockHelp;
   lk.onclick = () => { const before = snap(); n.lock = !n.lock; commit(before); rebuild(); infoDl.querySelector('.lockb').focus(); };
   pos.append(xy, lk); row(TXT.position, pos);
-}
-// botones − / + para el tamaño (también sirven con teclado y en pantallas táctiles)
-function sizeStepper(n) {
-  const box = document.createElement('div');
-  const axis = (label, get, set, less, more) => {
-    const w = document.createElement('div'); w.className = 'step';
-    const sp = document.createElement('span'); sp.textContent = label;
-    const o = document.createElement('output'); o.textContent = 2 * get() + 1;
-    const mk = (txt, aria, d) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-label', aria); b.disabled = get() + d < 1 || get() + d > Model.MAX_HALF; b.onclick = () => {
-      const ok = set(get() + d); renderInfo(); infoMsg.textContent = ok ? '' : TXT.noRoom;
-      // el panel se ha redibujado: devuelve el foco al mismo botón (o a su pareja si ya no se puede seguir)
-      const bs = [...infoDl.querySelectorAll('.step button')], k = bs.findIndex(x => x.getAttribute('aria-label') === aria);
-      const again = bs[k] && !bs[k].disabled ? bs[k] : bs[k + (d > 0 ? -1 : 1)]; if (again) again.focus();
-    }; return b; };
-    w.append(sp, mk('−', less, -1), o, mk('+', more, 1)); return w;
-  };
-  const step = (hx, hz) => { const before = snap(); const ok = resizeNode(n, hx, hz); if (ok) commit(before); return ok; };
-  if (n.kind === 'database') box.append(axis(TXT.diameter, () => n.hx, v => step(v, v), TXT.smaller, TXT.bigger));
-  else {
-    box.style.display = 'grid'; box.style.gap = '6px';
-    box.append(axis(TXT.width, () => n.hx, v => step(v, n.hz), TXT.narrower, TXT.wider), axis(TXT.depth, () => n.hz, v => step(n.hx, v), TXT.shallower, TXT.deeper));
-  }
-  return box;
+  // entradas y salidas: en una sección plegable (cerrada al principio; se queda como la deje quien la abre)
+  const ins = uniq(edges.filter(e => e.b === n.id).map(e => e.a)), outs = uniq(edges.filter(e => e.a === n.id).map(e => e.b));
+  infoConnN.textContent = TXT.inputs + ' ' + ins.length + ' · ' + TXT.outputs + ' ' + outs.length;
+  row(TXT.inputs, links(ins), infoIO); row(TXT.outputs, links(outs), infoIO);
 }

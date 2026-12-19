@@ -49,6 +49,8 @@
   <p id="infoKind" class="kind"></p>
   <p id="infoDesc"></p>
   <dl id="infoDl"></dl>
+  <details id="infoConn"><summary><span>{{t.connections}}</span><span id="infoConnN" class="cn"></span></summary><dl id="infoIO"></dl></details>
+  <div class="iact"><button id="infoDel" type="button" class="danger"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>{{t.ctxDelete}}</button></div>
   <p id="infoMsg" class="note" role="status"></p>
 </aside>
 <div id="edit" hidden><span id="editTxt"></span><button id="bInfo" type="button" hidden>{{t.details}}</button><button id="bAuto" type="button">{{t.autoRoute}}</button></div>

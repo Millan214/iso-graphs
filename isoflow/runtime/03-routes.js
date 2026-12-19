@@ -4,7 +4,7 @@ let routes = [], nBridges = 0, nRelax = 0, nTight = 0, nUnrouted = 0;
 // que es el que da el mismo resultado que `isoflow check`
 let quickRoute = false;
 function routeAll() {
-  const r = Router.routeAll(NODES, edges, { soft: Model.zoneLabelBoxes(ZONES, byId), passes: quickRoute ? 0 : undefined });
+  const r = Router.routeAll(NODES, edges, { soft: Model.zoneLabelBoxes(liveZones(), byId), passes: quickRoute ? 0 : undefined });
   routes = r.routes; nBridges = r.nBridges; nRelax = r.nRelax; nTight = r.nTight; nUnrouted = r.unrouted.length;
 }
 const routeGroup = new T.Group(); scene.add(routeGroup);

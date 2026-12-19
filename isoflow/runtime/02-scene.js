@@ -52,7 +52,10 @@ for (const z of ZONES) {
 function buildZones() {
   clearGroup(zoneGroup); zoneBoxes = [];
   for (const z of ZONES) {
-    const [x0, z0, x1, z1] = z.box = Model.zoneBox(z, byId); zoneBoxes.push(z.box);
+    // la zona sigue a sus nodos vivos: los borrados salen de ella, y una zona sin ninguno no se dibuja
+    z.live = z.members.filter(id => byId[id]);
+    if (!z.live.length) { z.box = null; continue; }
+    const [x0, z0, x1, z1] = z.box = Model.zoneBox({ members: z.live, pad: z.pad }, byId); zoneBoxes.push(z.box);
     const P = []; dashRect(P, z.box, .07, .012);
     zoneGroup.add(quadsMesh(P, z.dm));
     const f = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), z.fm);
@@ -82,7 +85,7 @@ function makeZoneLabels() {
   placeZoneLabels();
 }
 function placeZoneLabels() {
-  for (const z of ZONES) { if (!z.lab || !z.box) continue; const [PW, PH] = z.lab.userData.sz, [x0, , , z1] = z.box; z.lab.position.set(x0 - .05 - PH / 2, .015, z1 - .2 - PW / 2); }
+  for (const z of ZONES) { if (!z.lab) continue; z.lab.visible = !!z.box; if (!z.box) continue; const [PW, PH] = z.lab.userData.sz, [x0, , , z1] = z.box; z.lab.position.set(x0 - .05 - PH / 2, .015, z1 - .2 - PW / 2); }
   dirty = true;
 }
 

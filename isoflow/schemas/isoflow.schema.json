@@ -42,7 +42,7 @@
           "name": { "type": "string", "description": "Nombre para los mensajes del editor cuando no hay label." },
           "tier": { "type": "string", "description": "Tono de la paleta. Colorea bases de datos, etiquetas y las flechas que llegan a una base de datos." },
           "icon": { "type": "string", "maxLength": 6, "description": "Solo fuentes: texto corto de la losa (API, XLSX, CSV, S3…)." },
-          "description": { "type": "string", "description": "Qué es o qué hace el nodo, en 1–4 frases. Se muestra en el panel de detalles al hacer doble clic en el nodo." },
+          "description": { "type": "string", "description": "Qué es o qué hace el nodo, qué recibe y produce y lo que importa para entenderlo, en uno o dos párrafos (unas 3–6 frases; separa párrafos con \\n\\n). Se muestra en el panel de detalles al hacer doble clic en el nodo." },
           "size": {
             "description": "Medio tamaño en celdas: 1 (por defecto) ocupa 3×3 puntos. [x, z] para procesos o fuentes alargados; las bases de datos usan un solo número.",
             "oneOf": [

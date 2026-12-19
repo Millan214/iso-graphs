@@ -33,7 +33,7 @@ function tidyStart(scratch) {
   flushKb(); sel = null; hov = null; focus();
   const nodes = NODES.map(n => Model.prepareNode({ id: n.id, kind: n.kind, hx: n.hx, hz: n.hz, x: n.x, z: n.z, lock: n.lock }));
   const es = edges.map(e => ({ a: e.a, b: e.b, sp: e.sp, tp: e.tp, wps: e.wps.map(w => [w[0], w[1]]) }));
-  const zs = ZONES.map(z => ({ label: z.label, members: z.members, pad: z.pad }));
+  const zs = liveZones();
   const opts = {};
   if (scratch) {
     const pinned = new Set(nodes.filter(n => n.lock).map(n => n.id));

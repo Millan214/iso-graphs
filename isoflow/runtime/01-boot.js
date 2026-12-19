@@ -10,6 +10,8 @@ const MAJOR = 3;                       // una línea marcada cada 3 celdas; May�
 const NODES = SPEC.nodes.map(n => Model.prepareNode({ ...n }));
 const byId = {}; for (const n of NODES) byId[n.id] = n;
 const ZONES = SPEC.zones.map(z => ({ ...z }));
+// zonas que aún tienen algún nodo, con solo esos nodos (live y box los pone buildZones en 02-scene.js)
+const liveZones = () => ZONES.filter(z => z.box).map(z => ({ label: z.label, members: z.live, pad: z.pad }));
 const nameOf = Model.nameOf;
 // una arista: origen, destino, anclajes fijados (lado + desplazamiento) y puntos de paso
 let edges = Model.freshEdges(SPEC.edges);
@@ -18,34 +20,51 @@ const KEY = SPEC.meta.storageKey + '-layout-v1';
 /* objetos añadidos en el visor (menú contextual): viven en el diseño, no en la especificación. Cada uno lleva added: true.
    Al quitarlos se apuntan en retired para que rebuild() retire su malla y su etiqueta (al arrancar aún no hay escena). */
 const SPEC_IDS = new Set(NODES.map(n => n.id)), ADD_KINDS = ['source', 'process', 'database'];
+/* los nodos de la especificación también se pueden borrar en el visor: el diseño apunta sus ids en del y Deshacer (o
+   «Diseño original») los devuelve. SPEC_NODES guarda los objetos para recuperarlos tal cual, en su orden original. */
+const SPEC_NODES = [...NODES], specOrder = new Map(SPEC_NODES.map((n, i) => [n.id, i]));
 let retired = [];
 function makeAdded(d, x, z) {
   const n = Model.prepareNode({ id: d.id, kind: d.kind, label: d.label, tier: d.tier || 'neutral', hx: 1, hz: 1, x, z, added: true });
   if (n.kind === 'source') n.icon = d.icon || 'DATA';
   NODES.push(n); byId[n.id] = n; return n;
 }
-function dropAdded(n) {
+// quita un nodo (añadido o de la especificación) y sus flechas
+function removeNode(n) {
   const k = NODES.indexOf(n); if (k < 0) return;
   NODES.splice(k, 1); delete byId[n.id]; retired.push(n);
   edges = edges.filter(e => e.a !== n.id && e.b !== n.id);
 }
+// devuelve un nodo borrado de la especificación, con su posición, tamaño y candado originales (el diseño los corrige después)
+function restoreSpec(n) {
+  if (byId[n.id]) return;
+  n.x = n.x0; n.z = n.z0; n.lock = n.lock0; Model.sizeNode(n, n.hx0, n.hz0);
+  const r = retired.indexOf(n); if (r >= 0) retired.splice(r, 1);   // aún no se había retirado su malla: se queda
+  byId[n.id] = n; NODES.push(n);
+  // el orden de NODES decide el orden de enrutado: los de la especificación en su sitio, los añadidos detrás
+  const ord = m => specOrder.has(m.id) ? specOrder.get(m.id) : 1e9; NODES.sort((a, b) => ord(a) - ord(b));
+}
 const okAdd = d => d && typeof d.id === 'string' && /^[\w-]{1,40}$/.test(d.id) && !SPEC_IDS.has(d.id) && ADD_KINDS.includes(d.kind)
   && typeof d.label === 'string' && d.label.length <= 60 && (d.tier == null || d.tier in COL) && (d.icon == null || (typeof d.icon === 'string' && d.icon.length <= 6));
 // n: id → [x, z, hx, hz, bloqueado] (tamaño y bloqueo son opcionales al leer: los diseños antiguos no los guardaban)
-// add: objetos añadidos [{id, kind, label, tier, icon}] (su posición va en n)
+// add: objetos añadidos [{id, kind, label, tier, icon}] (su posición va en n) · del: ids de la especificación borrados en el visor
 const layout = () => ({ n: Object.fromEntries(NODES.map(n => [n.id, [n.x, n.z, n.hx, n.hz, n.lock ? 1 : 0]])), e: edges.map(e => ({ a: e.a, b: e.b, sp: e.sp, tp: e.tp, w: e.wps })),
-  add: NODES.filter(n => n.added).map(n => { const d = { id: n.id, kind: n.kind, label: n.label, tier: n.tier }; if (n.icon) d.icon = n.icon; return d; }) });
+  add: NODES.filter(n => n.added).map(n => { const d = { id: n.id, kind: n.kind, label: n.label, tier: n.tier }; if (n.icon) d.icon = n.icon; return d; }),
+  del: SPEC_NODES.filter(n => byId[n.id] !== n).map(n => n.id) });
 const snap = () => JSON.stringify(layout());
 const isInt = Model.isGridInt;
 function applyLayout(L) {
   if (!L || typeof L !== 'object') return;
+  // los nodos de la especificación son todos menos los que el diseño da por borrados (un diseño sin del no borra ninguno)
+  const del = new Set(Array.isArray(L.del) ? L.del : []);
+  for (const n of SPEC_NODES) if (del.has(n.id)) removeNode(n); else restoreSpec(n);
   // los objetos añadidos son los que diga el diseño: sobran los que no estén, y se crean los que falten
   const want = (Array.isArray(L.add) ? L.add : []).filter(okAdd), wantIds = new Set(want.map(d => d.id));
-  for (const n of NODES.filter(n => n.added && !wantIds.has(n.id))) dropAdded(n);
+  for (const n of NODES.filter(n => n.added && !wantIds.has(n.id))) removeNode(n);
   for (const d of want) {
     const p = L.n && L.n[d.id]; if (!Array.isArray(p) || !isInt(p[0]) || !isInt(p[1])) continue;
     const n = byId[d.id];
-    if (n && (n.kind !== d.kind || n.tier !== (d.tier || 'neutral'))) dropAdded(n);   // otro tipo u otro color: se rehace la malla
+    if (n && (n.kind !== d.kind || n.tier !== (d.tier || 'neutral'))) removeNode(n);   // otro tipo u otro color: se rehace la malla
     if (!byId[d.id]) makeAdded(d, p[0], p[1]); else { byId[d.id].label = d.label; if (d.icon) byId[d.id].icon = d.icon; }
   }
   if (L.n) for (const id in L.n) {
@@ -63,7 +82,8 @@ function applyLayout(L) {
       const orig = SPEC.edges.find(s => s.a === e.a && s.b === e.b);
       out.push({ a: e.a, b: e.b, tier: orig ? orig.tier : null, sp: sp && { s: sp.s, o: sp.o }, tp: tp && { s: tp.s, o: tp.o }, wps: w });
     }
-    if (out.length) edges = out;
+    // un diseño sin flechas es válido (se borraron todas); si traía flechas y no sirve ninguna, se quedan las que había
+    if (out.length || !L.e.length) edges = out;
   }
 }
 // estado de trabajo en el navegador y, si hay un diseño predeterminado abierto, autoguardado en él (06-layouts.js)

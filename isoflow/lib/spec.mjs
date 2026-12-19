@@ -83,7 +83,7 @@ export function validateSpec(raw) {
     tierOk(p + '.tier', n.tier);
     if (n.lock != null && typeof n.lock !== 'boolean') err(p + '.lock', 'lock es true o false');
     if (n.lock === true && !hasX) warn(p + '.lock', 'lock sin x/z no fija nada: da las coordenadas del nodo');
-    if (typeof n.description === 'string' && n.description.length > 1200) warn(p + '.description', 'descripción muy larga: el panel de detalles la mostrará entera, pero conviene resumirla');
+    if (typeof n.description === 'string' && n.description.length > 2000) warn(p + '.description', 'descripción muy larga (más de 2000 caracteres): el panel la mostrará entera, pero conviene resumirla en uno o dos párrafos');
     const node = { id: n.id, kind, label: str(n.label), name: str(n.name), tier: n.tier || 'neutral', hx, hz, x: hasX ? n.x : null, z: hasZ ? n.z : null };
     if (str(n.description)) node.description = str(n.description);
     if (n.lock === true) node.lock = true;

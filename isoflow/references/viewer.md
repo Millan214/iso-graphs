@@ -15,20 +15,26 @@
   - Las flechas siguen la diagonal de la pantalla.
   - Un nodo nunca se coloca encima de otro.
 - **Margen de colisión**: mientras mueves un nodo (ratón o flechas) o cambias su tamaño se ve el área que reserva, con contorno continuo, y la de los nodos cercanos, discontinua y más tenue cuanto más lejos están. Cada margen es el nodo más 1,5 celdas por lado: dos márgenes pueden tocarse pero no solaparse (la regla de 3 celdas libres de `check`). Si un movimiento se bloquea, el margen del nodo y los de los que estorban se ponen en rojo.
-- **Tamaño de un nodo**: con el nodo seleccionado aparecen asas cuadradas en sus tres esquinas visibles; arrastra una para cambiar el tamaño (el centro no se mueve). También con los botones − / + del panel de detalles.
+- **Tamaño de un nodo**: con el nodo seleccionado aparecen asas cuadradas en sus tres esquinas visibles; arrastra una para cambiar el tamaño (el centro no se mueve).
   - El medio tamaño va de 1 a 4 celdas por eje; una base de datos es un cilindro y cambia los dos a la vez.
   - Si el nuevo tamaño dejaría el nodo a menos de 3 celdas de otro, no se aplica. Los anclajes que quedarían fuera del lado se acercan al borde.
-- **Detalles**: doble clic en un nodo (o el botón **Detalles** de la barra inferior, o Intro con el nodo seleccionado) abre un panel a la izquierda con su nombre, tipo, `description`, tono, tamaño, zona, entradas y salidas. Las entradas y salidas son botones que llevan a ese nodo. Con el panel abierto, seleccionar otro nodo lo muestra. Escape o × lo cierran.
+- **Detalles**: doble clic en un nodo (o el botón **Detalles** de la barra inferior, o Intro con el nodo seleccionado) abre un panel a la izquierda con su nombre, tipo, `description`, tono, zona y posición. Con el panel abierto, seleccionar otro nodo lo muestra. Escape o × lo cierran.
+  - Las entradas y salidas van en la sección plegable **Conexiones**, cerrada al principio; su cabecera dice cuántas hay. Cada una es un botón que lleva a ese nodo. Si se abre, sigue abierta al pasar a otro nodo.
+  - El botón **Borrar** del pie del panel borra el nodo.
+- **Borrar**: la tecla Supr (o Retroceso) borra el nodo o la flecha seleccionados; también la opción **Borrar** del menú contextual de un nodo, **Borrar conexión** del de una flecha y el botón del panel de detalles. Un nodo se lleva sus flechas. Es un paso de deshacer y la barra inferior lo recuerda («Ctrl+Z lo recupera»).
+  - Los nodos de la especificación borrados se apuntan en el diseño (`del`), no en la especificación; **Diseño original** los devuelve todos.
+  - Una zona cuyos nodos se han borrado todos deja de dibujarse; si queda alguno, se ajusta a los que quedan.
 - **Fijar posición**: el botón que hay junto a la posición en el panel de detalles pone un candado al nodo (se ve en su etiqueta). **Ordenar** no mueve los nodos con candado; a mano se siguen pudiendo arrastrar. El candado se guarda con el diseño y sale de la especificación con `"lock": true`.
 - **Menú contextual** (clic derecho, pulsación larga en pantallas táctiles, o la tecla de menú / Mayús+F10 con el foco en la escena):
   - En el fondo: **Añadir objeto** → Fuente, Proceso o Base de datos. Se crea en ese punto, o en el sitio libre más cercano si no cabe, con tamaño 1, tono `neutral` y un nombre como «Proceso 1»; queda seleccionado.
-  - Sobre un objeto: **Nueva conexión**. Desde ese objeto sale una flecha discontinua que sigue al puntero; suéltala o haz clic sobre otro objeto para crear la conexión (se enruta como las demás). Se puede arrastrar sin soltar desde la opción del menú hasta el destino. Soltar en el fondo, Escape o clic derecho la cancelan; si la conexión ya existe, se selecciona.
+  - Sobre una flecha: **Borrar conexión**.
+  - Sobre un objeto: **Nueva conexión** y **Borrar**. Con **Nueva conexión**, desde ese objeto sale una flecha discontinua que sigue al puntero; suéltala o haz clic sobre otro objeto para crear la conexión (se enruta como las demás). Se puede arrastrar sin soltar desde la opción del menú hasta el destino. Soltar en el fondo, Escape o clic derecho la cancelan; si la conexión ya existe, se selecciona.
   - Ambas cosas son un paso de deshacer. Los objetos y conexiones añadidos se guardan en el diseño (navegador, diseños con nombre y exportación JSON), no en la especificación: para conservarlos en el `*.isoflow.json`, cópialos a `nodes` y `edges`.
 - **Extremo de una flecha**: el anillo indica que es automático y el disco que está anclado. Arrástralo por el borde del nodo para anclarlo, o hasta otro nodo para reconectar la flecha. Doble clic lo suelta.
 - **Cuerpo de una flecha**: arrastrarlo crea un punto de paso. Los puntos se arrastran, y con doble clic se quitan.
 - **Ruta automática** (en el panel de una flecha seleccionada) quita sus anclajes y puntos de paso.
 - **Deshacer** o Ctrl+Z deshace un cambio; una tanda de pulsaciones de teclado cuenta como un solo cambio.
-- **Diseño original** vuelve a la especificación (posiciones, tamaños y candados).
+- **Diseño original** vuelve a la especificación (posiciones, tamaños, candados y nodos borrados).
 - Al pasar el ratón por un nodo o una flecha se resaltan sus conexiones y lo demás se atenúa.
 
 ## Ordenar (botón «Ordenar»)
@@ -64,9 +70,9 @@ El estado de trabajo actual se guarda siempre en el navegador (`<storageKey>-lay
 
 El formato de exportación es:
 ```json
-{ "format": "isoflow-layout", "version": 1, "diagram": "<meta.id>", "name": "…", "layout": { "n": { "<id>": [x, z, hx, hz, candado] }, "e": [{ "a", "b", "sp", "tp", "w" }], "add": [{ "id", "kind", "label", "tier", "icon" }] } }
+{ "format": "isoflow-layout", "version": 1, "diagram": "<meta.id>", "name": "…", "layout": { "n": { "<id>": [x, z, hx, hz, candado] }, "e": [{ "a", "b", "sp", "tp", "w" }], "add": [{ "id", "kind", "label", "tier", "icon" }], "del": ["<id>"] } }
 ```
-`hx`/`hz` son el medio tamaño de cada nodo y `candado` es 1 si tiene la posición fijada; `add` lista los objetos añadidos desde el menú contextual (su posición va en `n`; un diseño sin `add` no tiene ninguno). Los diseños antiguos, con `[x, z]` o `[x, z, hx, hz]`, se siguen leyendo (con el tamaño y el candado de la especificación). Al importar también se acepta un objeto `layout` a secas, con `n` y `e`.
+`hx`/`hz` son el medio tamaño de cada nodo y `candado` es 1 si tiene la posición fijada; `add` lista los objetos añadidos desde el menú contextual (su posición va en `n`; un diseño sin `add` no tiene ninguno), y `del`, los ids de la especificación borrados en el visor (sin `del` no falta ninguno). Los diseños antiguos, con `[x, z]` o `[x, z, hx, hz]`, se siguen leyendo (con el tamaño y el candado de la especificación). Al importar también se acepta un objeto `layout` a secas, con `n` y `e`.
 
 ## Animación y accesibilidad
 

@@ -88,6 +88,22 @@ footer{position:fixed;left:0;right:0;bottom:0;padding:10px 16px 14px;color:var(-
 #infoDl{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;margin:0;font-size:14px;align-items:center}
 #infoDl dt{color:var(--dim)}
 #infoDl dd{margin:0}
+#infoConn{margin:16px 0 0;border-top:1px solid #2c2c31;padding-top:6px}
+#infoConn summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none;font-size:14px;font-weight:700;border-radius:8px;padding:0 6px}
+#infoConn summary::-webkit-details-marker{display:none}
+#infoConn summary::before{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s;flex:none;margin-right:2px}
+#infoConn[open] summary::before{transform:rotate(45deg)}
+#infoConn summary:hover{background:#202024}
+#infoConn summary:focus-visible{outline:2px solid #ff7f7f;outline-offset:2px}
+#infoConn .cn{margin-left:auto;color:var(--dim);font-weight:400}
+#infoIO{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;margin:6px 0 0;font-size:14px;align-items:center}
+#infoIO dt{color:var(--dim)}
+#infoIO dd{margin:0}
+.iact{display:flex;gap:8px;margin-top:16px;border-top:1px solid #2c2c31;padding-top:14px}
+.iact .ico,#ctx .ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.iact button{gap:8px;font-size:14px;padding:0 14px}
+button.danger{color:#ff8f8f}
+button.danger:hover,button.danger:focus-visible{background:#3a1d1f;border-color:#6b2f33}
 .links{display:flex;flex-wrap:wrap;gap:6px}
 .links button{font-size:14px;padding:0 10px}
 .step{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
