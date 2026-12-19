@@ -19,6 +19,7 @@ Un diagrama es un archivo JSON (`*.isoflow.json`); la CLI lo valida, lo coloca, 
    - Lo normal es **no dar coordenadas**: `place` coloca los nodos por capas siguiendo el flujo y después los mueve hasta que las flechas salen limpias (menos cruces y giros). Da `x`/`z` solo si el usuario te pasa una disposición (p. ej. una imagen de referencia) o al retocar.
    - Si un nodo tiene que quedarse donde está, dale `x`/`z` y `"lock": true`: ni `arrange` ni el botón **Ordenar** del visor lo mueven.
    - Da a cada nodo una `description` de uno o dos párrafos (unas 3–6 frases) que explique qué es o qué hace, qué recibe y qué produce, y los detalles que importan (reglas, frecuencia, qué pasa con los fallos). Es lo que lee quien hace doble clic en el nodo. Separa los párrafos con `\n\n`. No inventes datos que el usuario no haya dado: si solo sabes poco, escribe poco.
+   - Si el usuario describe los pasos de dentro de un proceso, ponlos con `"parent": "<id del proceso>"`: quien abra el diagrama expande ese proceso y los ve en su propia planta. Las flechas y las zonas van siempre dentro de una misma planta (ver [Plantas](references/spec.md#plantas-nodos-dentro-de-un-proceso)).
    - Agrupa en zonas lo que el usuario agrupa (capas, dominios, cuarentena). Un nodo solo, como la cuarentena, puede ir sin `label` si su zona tiene nombre.
 2. **Fija la colocación** (cuando hay nodos sin coordenadas) para poder retocarla después:
    ```bash

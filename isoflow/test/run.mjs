@@ -160,5 +160,34 @@ test('lock: se valida, se conserva en el spec y llega al visor', () => {
   ok(/const Arrange = /.test(html) && html.includes('id="bTidy"') && html.includes('arrangeSteps'), 'el visor no lleva el motor de ordenar');
 });
 
+test('plantas: parent se valida (existe, es un proceso, sin ciclos) y flechas y zonas no cruzan de planta', () => {
+  const { errors } = validateSpec({ meta: { title: 't' }, nodes: [
+    { id: 'p', kind: 'process' }, { id: 'd', kind: 'database' }, { id: 'a', kind: 'process', parent: 'p' },
+    { id: 'b', kind: 'process', parent: 'd' }, { id: 'c', kind: 'process', parent: 'nope' },
+    { id: 'x', kind: 'process', parent: 'y' }, { id: 'y', kind: 'process', parent: 'x' }
+  ], edges: [['p', 'a'], ['p', 'd']], zones: [{ members: ['a', 'd'] }] });
+  const msg = errors.map(e => e.path + ' ' + e.msg).join('\n');
+  for (const want of ['nodes[3].parent', 'nodes[4].parent', 'ciclo de plantas', 'edges[0] una flecha une nodos de una misma planta', 'zones[0].members']) ok(msg.includes(want), 'falta: ' + want + '\n' + msg);
+  ok(!/edges\[1\]/.test(msg), 'p → d está en el suelo y es válida');
+});
+
+test('plantas: cada una se coloca, enruta y comprueba por separado; las interiores quedan centradas', () => {
+  const r = readSpecFile(join(ROOT, 'examples/orders-pipeline.isoflow.json')); eq(r.errors, []);
+  place(r.spec);
+  const c = analyze(r.spec);
+  ok(c.ok, c.issues.map(i => i.code + ' ' + i.msg).join('\n'));
+  eq([c.summary.floors, c.summary.routed, c.summary.shared, c.summary.unrouted], [4, 20, 0, 0]);
+  eq(c.routes.filter(x => x.floor === 'cl_join').map(x => x.from + '>' + x.to).sort(), ['j_hold>j_emit', 'j_match>j_emit', 'j_match>j_hold']);
+  for (const f of ['ingest', 'clean', 'cl_join']) {   // centrada: el centro de su extensión está a menos de una celda del proceso
+    const ns = r.spec.nodes.filter(n => n.parent === f).map(n => prepareNode({ ...n }));
+    const cx = (Math.min(...ns.map(n => n.x - n.hx)) + Math.max(...ns.map(n => n.x + n.hx))) / 2, cz = (Math.min(...ns.map(n => n.z - n.hz)) + Math.max(...ns.map(n => n.z + n.hz))) / 2;
+    ok(Math.abs(cx) <= 1 && Math.abs(cz) <= 1, `${f} no está centrada: ${cx}, ${cz}`);
+  }
+  // un nodo interior en las mismas coordenadas que uno del suelo no choca con él
+  const { spec } = validateSpec({ meta: { title: 't' }, nodes: [{ id: 'p', kind: 'process', x: 0, z: 0 }, { id: 'q', kind: 'process', x: 0, z: -9 }, { id: 'a', kind: 'process', parent: 'p', x: 0, z: -9 }], edges: [['p', 'q']] });
+  eq(analyze(spec).issues.filter(i => i.code === 'too-close'), [], 'choque entre plantas');
+  const res = rearrange(r.spec); ok(analyze(r.spec).ok, 'arrange deja un diagrama válido'); ok(typeof res.before.bridges === 'number', 'before suma las plantas');
+});
+
 console.log(failed ? `\n${failed} prueba(s) fallida(s)` : '\ntodo correcto');
 process.exit(failed ? 1 : 0);

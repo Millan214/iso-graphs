@@ -87,3 +87,16 @@ export const isGridInt = v => Number.isInteger(v) && Math.abs(v) < 500;
 export function okPin(n, p) {
   return p === null || (!!p && [0, 1, 2, 3].includes(p.s) && isGridInt(p.o) && Math.abs(p.o) <= ((p.s & 1) ? n.hx : n.hz));
 }
+
+// Plantas: un nodo con parent vive dentro de ese proceso, en coordenadas relativas a su centro; sin parent, en el suelo
+// (''). Las flechas y las zonas van dentro de una planta. Devuelve [{f, nodes, edges, zones}], el suelo primero; las
+// listas son los mismos objetos que se reciben (mutar un nodo de una planta muta el de entrada).
+export const floorKey = n => n.parent || '';
+export function splitFloors(nodes, edges, zones = []) {
+  const byId = {}, map = new Map([['', { f: '', nodes: [], edges: [], zones: [] }]]);
+  const get = f => { if (!map.has(f)) map.set(f, { f, nodes: [], edges: [], zones: [] }); return map.get(f); };
+  for (const n of nodes) { byId[n.id] = n; get(floorKey(n)).nodes.push(n); }
+  for (const e of edges) get(floorKey(byId[e.a])).edges.push(e);
+  for (const z of zones) get(floorKey(byId[z.members[0]])).zones.push(z);
+  return [...map.values()].filter(F => F.nodes.length);
+}

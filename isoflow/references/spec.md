@@ -37,6 +37,27 @@ El esquema completo está en `schemas/isoflow.schema.json`. Aquí van el sentido
 - `size` es el medio tamaño en celdas. Usa `[2, 1]` para un proceso que recibe muchas flechas (más puertos) y `2` para una base de datos destacada, como la cuarentena.
 - `tier` elige el tono. De serie hay `neutral`, `bronze`, `silver`, `gold` y `quarantine`; añade los tuyos en `palette`. Los procesos y las fuentes suelen quedarse en `neutral`.
 
+## Plantas: nodos dentro de un proceso
+
+Un proceso puede contener sus propios pasos. Quien abre el diagrama lo **expande** (clic derecho → **Expandir**, o el botón del panel de detalles): el proceso sube a una planta superior, se agranda y deja ver dentro sus nodos, que a su vez se pueden expandir.
+
+```json
+{ "id": "clean", "label": "clean & join", "kind": "process" },
+{ "id": "dedup", "label": "deduplicate", "kind": "process", "parent": "clean" },
+{ "id": "join", "label": "join payments", "kind": "process", "parent": "clean" },
+{ "id": "match", "label": "match by id", "kind": "process", "parent": "join" }
+```
+
+- `parent` es el id del proceso que contiene al nodo. Solo un proceso puede tener nodos dentro; se puede anidar a cualquier profundidad.
+- Cada planta es un diagrama aparte:
+  - las flechas unen nodos de la misma planta (`validate` da error si no);
+  - las zonas agrupan nodos de la misma planta;
+  - `x`/`z` son relativas al centro del proceso que la contiene;
+  - la regla de las 3 celdas solo vale entre nodos de la misma planta.
+- `place`, `arrange` y `check` trabajan planta a planta. Una planta interior que `place` coloca entera queda centrada sobre su proceso.
+- Úsalo cuando el usuario describa los pasos de dentro de un paso. Así el suelo sigue siendo legible. Un proceso con dos o tres pasos internos triviales no lo necesita: basta con su `description`.
+- Las flechas de fuera no entran en la planta interior: llegan y salen del proceso en el suelo. Si un paso interno lee una entrada concreta, dilo en su `description`.
+
 ## Flechas
 
 - La forma corta es `["origen", "destino"]`.

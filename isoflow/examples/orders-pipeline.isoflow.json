@@ -3,7 +3,7 @@
   "meta": {
     "title": "Orders pipeline",
     "subtitle": "Webhook and CSV sources → staging → warehouse, with a dead-letter queue",
-    "description": "Editable isometric data-flow diagram of an orders pipeline: a Stripe webhook and a CSV export are ingested into staging tables, cleaned into warehouse tables and aggregated into a reporting mart; failed records go to a dead-letter queue.",
+    "description": "Editable isometric data-flow diagram of an orders pipeline: a Stripe webhook and a CSV export are ingested into staging tables, cleaned into warehouse tables and aggregated into a reporting mart; failed records go to a dead-letter queue. The ingest and clean steps expand to show their sub-steps.",
     "lang": "en"
   },
   "palette": { "staging": "#5aa9e6", "warehouse": "#7bd389", "mart": "#f2c14e", "dlq": "#ff7f7f" },
@@ -17,13 +17,27 @@
     { "id": "wh_orders", "label": "fct_orders", "kind": "database", "tier": "warehouse", "description": "One row per paid order: customer, products, country, amount in euros and refund status. This is the warehouse's source of truth for orders; every report and dashboard reads from it or from tables built on it." },
     { "id": "agg", "label": "aggregate", "kind": "process", "description": "Runs after each load and rebuilds daily revenue per product and country from fct_orders: gross sales, refunds and net revenue. Days that received late payments or refunds are recomputed, so past figures can change for a few days." },
     { "id": "mart", "label": "mart_revenue", "kind": "database", "tier": "mart", "description": "Small, pre-aggregated revenue tables read by the finance dashboards and the monthly close. Shaped for fast reads: one row per day, product and country, already in euros." },
-    { "id": "dlq", "name": "dead letters", "kind": "database", "tier": "dlq", "description": "Records that failed validation in ingest or could not be joined in clean, each stored with the step that rejected it, the reason and the original payload.\n\nSomeone reviews it daily; once the cause is fixed, the records are replayed through ingest and continue down the pipeline as if they had just arrived." }
+    { "id": "dlq", "name": "dead letters", "kind": "database", "tier": "dlq", "description": "Records that failed validation in ingest or could not be joined in clean, each stored with the step that rejected it, the reason and the original payload.\n\nSomeone reviews it daily; once the cause is fixed, the records are replayed through ingest and continue down the pipeline as if they had just arrived." },
+    { "id": "ing_hook", "label": "receive events", "kind": "process", "parent": "ingest", "description": "An HTTPS endpoint that answers Stripe within a few hundred milliseconds and queues each event before doing anything else, so a slow step never makes Stripe retry.\n\nThe Stripe signature is checked here; events with a bad signature are dropped and logged." },
+    { "id": "ing_csv", "label": "read file", "kind": "process", "parent": "ingest", "description": "Picks up orders.csv when the nightly export lands and splits it into one record per order line, keeping the line number so a rejected row can be traced back to the file." },
+    { "id": "ing_val", "label": "validate shape", "kind": "process", "parent": "ingest", "description": "Checks every record against the staging schema: required ids present, amounts parseable, known event types.\n\nValid records continue to staging; the rest go to the dead-letter queue with the rule they broke." },
+    { "id": "ing_land", "label": "land in staging", "kind": "process", "parent": "ingest", "description": "Writes valid records unchanged into stg_orders or stg_payments, adding the source and the arrival time. Writes are idempotent on the source id, so a replay never creates duplicates." },
+    { "id": "cl_dedup", "label": "deduplicate", "kind": "process", "parent": "clean", "description": "Keeps the latest version of each order by its source id, so an order updated three times appears once with its final state." },
+    { "id": "cl_join", "label": "join payments", "kind": "process", "parent": "clean", "description": "Matches each order with its charges, refunds and disputes to work out what was actually paid. Open it to see how unmatched orders wait for their payment." },
+    { "id": "cl_fx", "label": "convert to EUR", "kind": "process", "parent": "clean", "description": "Converts every amount to euros with the exchange rate of the payment day, so revenue from different countries can be added up." },
+    { "id": "cl_rates", "label": "fx_rates", "kind": "database", "tier": "warehouse", "parent": "clean", "description": "Daily exchange rates, loaded every morning from the central bank's reference feed." },
+    { "id": "j_match", "label": "match by order id", "kind": "process", "parent": "cl_join", "description": "Looks for the payments of each order using the order id that Stripe copies into the payment metadata." },
+    { "id": "j_hold", "label": "pending matches", "kind": "database", "tier": "staging", "parent": "cl_join", "description": "Orders whose payment hasn't arrived yet. They wait here for up to 48 hours; after that they go to the dead-letter queue." },
+    { "id": "j_emit", "label": "emit joined", "kind": "process", "parent": "cl_join", "description": "Passes on each order together with its payments and its refund status, ready for currency conversion." }
   ],
   "edges": [
     ["hook", "ingest"], ["csv", "ingest"],
     ["ingest", "st_orders"], ["ingest", "st_pay"], ["ingest", "dlq"],
     ["st_orders", "clean"], ["st_pay", "clean"], ["clean", "wh_orders"], ["clean", "dlq"],
-    ["wh_orders", "agg"], ["agg", "mart"]
+    ["wh_orders", "agg"], ["agg", "mart"],
+    ["ing_hook", "ing_val"], ["ing_csv", "ing_val"], ["ing_val", "ing_land"],
+    ["cl_dedup", "cl_join"], ["cl_join", "cl_fx"], ["cl_rates", "cl_fx"],
+    ["j_match", "j_emit"], ["j_match", "j_hold"], ["j_hold", "j_emit"]
   ],
   "zones": [
     { "label": "staging", "tier": "staging", "members": ["st_orders", "st_pay"] },

@@ -67,7 +67,7 @@ function placeIfNeeded(r) {
 }
 function printCheck(c) {
   const s = c.summary;
-  say(`${c.ok ? '✓' : '✗'} rutas ${s.routed}/${s.edges} · puentes ${s.bridges} · giros ${s.bends} · giros pegados a un nodo ${s.tight} · tramos compartidos ${s.shared} · sin ruta ${s.unrouted} · extensión x ${s.extent.x.join('..')} z ${s.extent.z.join('..')}`);
+  say(`${c.ok ? '✓' : '✗'} rutas ${s.routed}/${s.edges} · puentes ${s.bridges} · giros ${s.bends} · giros pegados a un nodo ${s.tight} · tramos compartidos ${s.shared} · sin ruta ${s.unrouted}${s.floors > 1 ? ' · plantas ' + s.floors : ''} · extensión x ${s.extent.x.join('..')} z ${s.extent.z.join('..')}`);
   for (const i of c.issues) say(`  ${i.level === 'error' ? '✗' : '!'} [${i.code}] ${i.msg}`);
 }
 // JSON con listas cortas en una sola línea (más fácil de editar a mano)

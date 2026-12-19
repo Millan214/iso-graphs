@@ -77,7 +77,7 @@ export function validateSpec(raw) {
     const hasX = n.x != null, hasZ = n.z != null;
     if (hasX !== hasZ) err(p, 'da x y z juntos, o ninguno para colocarlo automáticamente');
     if (hasX && hasZ && (!isInt(n.x) || !isInt(n.z))) err(p, 'x y z deben ser enteros (celdas de la cuadrícula)');
-    for (const k of ['label', 'name', 'icon', 'description']) if (n[k] != null && typeof n[k] !== 'string') err(`${p}.${k}`, 'debe ser texto');
+    for (const k of ['label', 'name', 'icon', 'description', 'parent']) if (n[k] != null && typeof n[k] !== 'string') err(`${p}.${k}`, 'debe ser texto');
     if (typeof n.label === 'string' && n.label.length > 32) warn(p + '.label', 'etiqueta larga: puede tapar otros elementos');
     if (kind === 'source' && typeof n.icon === 'string' && n.icon.length > 5) warn(p + '.icon', 'el icono de una fuente cabe mejor con 2–5 caracteres');
     tierOk(p + '.tier', n.tier);
@@ -88,8 +88,27 @@ export function validateSpec(raw) {
     if (str(n.description)) node.description = str(n.description);
     if (n.lock === true) node.lock = true;
     if (kind === 'source') node.icon = (str(n.icon) || 'DATA').slice(0, 6);
+    if (str(n.parent)) node.parent = str(n.parent);
     nodes.push(node); byId[n.id] = node;
   });
+
+  // plantas: parent es el proceso que contiene al nodo (sus x/z son relativas al centro de ese proceso)
+  const nodeIdx = id => nodes.findIndex(n => n.id === id);
+  for (const n of nodes) {
+    if (!n.parent) continue;
+    const p = `nodes[${nodeIdx(n.id)}].parent`, P = byId[n.parent];
+    if (!P) { err(p, `nodo desconocido "${n.parent}"`); continue; }
+    if (P === n) { err(p, 'un nodo no puede estar dentro de sí mismo'); continue; }
+    if (P.kind !== 'process') err(p, `"${n.parent}" es ${P.kind === 'source' ? 'una fuente' : 'una base de datos'}: solo un proceso puede tener nodos dentro`);
+  }
+  for (const n of nodes) {   // sin ciclos: subiendo de padre en padre se llega al suelo
+    const seen = new Set([n.id]);
+    for (let c = byId[n.parent]; c; c = byId[c.parent]) {
+      if (seen.has(c.id)) { err(`nodes[${nodeIdx(n.id)}].parent`, `ciclo de plantas: ${[...seen, c.id].join(' → ')}`); break; }
+      seen.add(c.id);
+    }
+  }
+  const floorName = id => id ? `dentro de "${id}"` : 'en el suelo';
 
   // aristas
   const edges = [], seen = new Set();
@@ -103,6 +122,7 @@ export function validateSpec(raw) {
     if (!B) err(p + '.to', `nodo desconocido "${o.to}"`);
     if (!A || !B) return;
     if (A === B) { err(p, 'una flecha no puede ir de un nodo a sí mismo'); return; }
+    if ((A.parent || '') !== (B.parent || '')) { err(p, `una flecha une nodos de una misma planta: "${A.id}" está ${floorName(A.parent)} y "${B.id}" ${floorName(B.parent)}`); return; }
     const key = A.id + '>' + B.id;
     if (seen.has(key)) warn(p, `flecha repetida ${key}`); seen.add(key);
     tierOk(p + '.tier', o.tier);
@@ -131,6 +151,8 @@ export function validateSpec(raw) {
     if (!z || !Array.isArray(z.members) || !z.members.length) { err(p + '.members', 'una zona necesita al menos un nodo'); return; }
     const bad = z.members.filter(id => !byId[id]);
     if (bad.length) { err(p + '.members', 'nodos desconocidos: ' + bad.join(', ')); return; }
+    const fl = new Set(z.members.map(id => byId[id].parent || ''));
+    if (fl.size > 1) { err(p + '.members', 'una zona agrupa nodos de una misma planta: ' + z.members.map(id => `"${id}" ${floorName(byId[id].parent)}`).join(', ')); return; }
     tierOk(p + '.tier', z.tier);
     const pad = z.pad == null ? 2 : z.pad;
     if (typeof pad !== 'number' || pad < .5 || pad > 10) err(p + '.pad', 'pad va de 0.5 a 10');
@@ -145,7 +167,8 @@ export function validateSpec(raw) {
     if (!n.label && !zones.some(z => z.label && z.members.includes(n.id))) warn(`nodes.${n.id}`, 'sin etiqueta ni zona con nombre: nadie sabrá qué es');
   }
   for (const e of edges) for (const w of e.wps) {
-    const n = nodes.find(n => n.x != null && Math.abs(w[0] - n.x) <= n.hx && Math.abs(w[1] - n.z) <= n.hz);
+    const f = byId[e.a].parent || '';
+    const n = nodes.find(n => (n.parent || '') === f && n.x != null && Math.abs(w[0] - n.x) <= n.hx && Math.abs(w[1] - n.z) <= n.hz);
     if (n) err(`edges.${e.a}>${e.b}.via`, `el punto [${w}] cae dentro de "${n.id}"`);
   }
 

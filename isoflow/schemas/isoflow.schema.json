@@ -41,6 +41,7 @@
           "label": { "type": "string", "description": "Texto flotante sobre el nodo. Omítelo si una zona con nombre ya lo identifica (y usa name)." },
           "name": { "type": "string", "description": "Nombre para los mensajes del editor cuando no hay label." },
           "tier": { "type": "string", "description": "Tono de la paleta. Colorea bases de datos, etiquetas y las flechas que llegan a una base de datos." },
+          "parent": { "type": "string", "description": "id del proceso que contiene a este nodo. Se ve al expandir ese proceso, en su propia planta; x/z son relativas al centro del proceso. Las flechas y las zonas unen nodos de una misma planta." },
           "icon": { "type": "string", "maxLength": 6, "description": "Solo fuentes: texto corto de la losa (API, XLSX, CSV, S3…)." },
           "description": { "type": "string", "description": "Qué es o qué hace el nodo, qué recibe y produce y lo que importa para entenderlo, en uno o dos párrafos (unas 3–6 frases; separa párrafos con \\n\\n). Se muestra en el panel de detalles al hacer doble clic en el nodo." },
           "size": {
