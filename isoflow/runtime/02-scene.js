@@ -10,10 +10,30 @@ scene.add(new T.AmbientLight(0xffffff, .5));
 const sun = new T.DirectionalLight(0xffffff, .75); sun.position.set(.55, 1, .2); scene.add(sun);
 let dirty = true;
 
+/* plantas en la escena: cada una es un grupo con sus nodos, sus zonas y sus rutas, en coordenadas locales. El grupo del
+   suelo está en el origen; el de un proceso, encima de él (floorOrigin). Solo se ven el suelo y las plantas abiertas. */
+const FLOOR_H = 6, ZERO = new T.Vector3();
+const FLOORS = new Map();
+function floorOf(f) {
+  let F = FLOORS.get(f);
+  if (!F) {
+    F = { f, grp: new T.Group(), zoneGrp: new T.Group(), routeGrp: new T.Group(), routes: [], key: '', mats: [], stat: { bridges: 0, relaxed: 0, tight: 0, unrouted: 0 } };
+    F.grp.add(F.zoneGrp, F.routeGrp); scene.add(F.grp); FLOORS.set(f, F);
+  }
+  return F;
+}
+const floorShown = f => f === '' || openChain.includes(f);
+// origen en el mundo de la planta f (null si su proceso ya no existe)
+function floorOrigin(f) {
+  if (f === '') return ZERO;
+  const p = byId[f], o = p && floorOrigin(p.f);
+  return o ? new T.Vector3(o.x + p.x, o.y + FLOOR_H, o.z + p.z) : null;
+}
+
 /* cuadrícula de fondo, tenue y amplia para poder mover cosas lejos */
 {
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-  for (const n of NODES) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); z0 = Math.min(z0, n.z); z1 = Math.max(z1, n.z); }
+  for (const n of onFloor('')) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); z0 = Math.min(z0, n.z); z1 = Math.max(z1, n.z); }
   x0 = Math.floor((x0 - 45) / 3) * 3; z0 = Math.floor((z0 - 45) / 3) * 3; x1 = Math.ceil((x1 + 45) / 3) * 3; z1 = Math.ceil((z1 + 45) / 3) * 3;
   const a = [], b = [];
   for (let x = x0; x <= x1; x++) (x % MAJOR === 0 ? b : a).push(x, 0, z0, x, 0, z1);
@@ -21,7 +41,7 @@ let dirty = true;
   const bg = new T.Color(COL.bg);
   for (const [arr, k] of [[a, .018], [b, .04]]) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(arr, 3));
-    scene.add(new T.LineSegments(g, new T.LineBasicMaterial({ color: bg.clone().lerp(new T.Color(0xffffff), k) })));
+    floorOf('').grp.add(new T.LineSegments(g, new T.LineBasicMaterial({ color: bg.clone().lerp(new T.Color(0xffffff), k) })));
   }
 }
 
@@ -42,24 +62,22 @@ function dashRect(P, [x0, z0, x1, z1], W, Y, DASH, GAP) {
   for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) dashLine(P, ax, az, bx, bz, W, Y, DASH, GAP);
 }
 
-/* zonas: se recalculan a partir de la posición de sus nodos */
-const zoneGroup = new T.Group(); scene.add(zoneGroup);
-let zoneBoxes = [];
+/* zonas: se recalculan a partir de la posición de sus nodos; cada una se dibuja en la planta de sus nodos */
 for (const z of ZONES) {
   z.dm = new T.MeshBasicMaterial({ color: COL[z.tier], transparent: true, opacity: z.tier === 'neutral' ? .45 : .8, side: T.DoubleSide, depthWrite: false });
   z.fm = new T.MeshBasicMaterial({ color: COL[z.tier], transparent: true, opacity: .035, depthWrite: false });
 }
 function buildZones() {
-  clearGroup(zoneGroup); zoneBoxes = [];
+  for (const F of FLOORS.values()) clearGroup(F.zoneGrp);
   for (const z of ZONES) {
     // la zona sigue a sus nodos vivos: los borrados salen de ella, y una zona sin ninguno no se dibuja
     z.live = z.members.filter(id => byId[id]);
     if (!z.live.length) { z.box = null; continue; }
-    const [x0, z0, x1, z1] = z.box = Model.zoneBox({ members: z.live, pad: z.pad }, byId); zoneBoxes.push(z.box);
+    const [x0, z0, x1, z1] = z.box = Model.zoneBox({ members: z.live, pad: z.pad }, byId), zg = floorOf(z.f).zoneGrp;
     const P = []; dashRect(P, z.box, .07, .012);
-    zoneGroup.add(quadsMesh(P, z.dm));
+    zg.add(quadsMesh(P, z.dm));
     const f = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), z.fm);
-    f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, .006, (z0 + z1) / 2); zoneGroup.add(f);
+    f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, .006, (z0 + z1) / 2); zg.add(f);
   }
   placeZoneLabels();
 }
@@ -68,7 +86,7 @@ const labelBasis = new T.Matrix4().makeBasis(new T.Vector3(0, 0, -1), new T.Vect
 function makeZoneLabels() {
   for (const z of ZONES) {
     if (!z.label) continue;
-    if (z.lab) { scene.remove(z.lab); z.lab.geometry.dispose(); z.lab.material.map.dispose(); z.lab.material.dispose(); }
+    if (z.lab) { z.lab.parent.remove(z.lab); z.lab.geometry.dispose(); z.lab.material.map.dispose(); z.lab.material.dispose(); }
     const c = document.createElement('canvas'), g = c.getContext('2d'), F = '800 120px Nunito, system-ui, sans-serif';
     g.font = F; const w = Math.ceil(g.measureText(z.label).width) + 64; c.width = w; c.height = 160;
     // fondo oscuro redondeado para que el nombre se lea sobre la cuadrícula, las flechas o los nodos
@@ -80,7 +98,7 @@ function makeZoneLabels() {
     const PH = 2, PW = PH * w / 160;
     const m = new T.Mesh(new T.PlaneGeometry(PW, PH), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
     m.quaternion.setFromRotationMatrix(labelBasis); m.userData.sz = [PW, PH];
-    z.lab = m; scene.add(m);
+    z.lab = m; floorOf(z.f).grp.add(m);
   }
   placeZoneLabels();
 }
@@ -90,7 +108,6 @@ function placeZoneLabels() {
 }
 
 /* nodos: procesos (caja gris con motor), bases de datos (cilindro con anillos) y fuentes (losa con icono) */
-const pick = [];
 const ENGINE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="none" stroke="#24272c" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"><path d="M14 24h6v-6h20l6 6h6v-4h6v24h-6v-4h-6l-8 8H22l-8-8z"/><path d="M6 26v16M6 34h8"/><path d="M26 12h12M32 12v6"/><path d="M34 24l-6 10h8l-5 9"/></g></svg>';
 function engineTex(nx, nz) {
   const c = document.createElement('canvas'); c.width = 256 * nx; c.height = 256 * nz;
@@ -126,7 +143,6 @@ function nodeMats(n) {
 // (re)construye la malla de un nodo con su tamaño actual
 function buildNodeMesh(n) {
   const grp = n.grp, M = nodeMats(n);
-  if (n.pickMesh) { const k = pick.indexOf(n.pickMesh); if (k >= 0) pick.splice(k, 1); }
   for (const c of [...grp.children]) { grp.remove(c); if (c.geometry) c.geometry.dispose(); }
   let m;
   if (n.kind === 'process') {
@@ -145,18 +161,17 @@ function buildNodeMesh(n) {
     m = new T.Mesh(geo, [M.side, M.side, M.top, M.side, M.side, M.side]);
     const e = new T.LineSegments(new T.EdgesGeometry(geo), edgeLine); e.position.y = n.ht / 2; grp.add(e);
   }
-  m.position.y = n.ht / 2; grp.add(m); pick.push(m); n.pickMesh = m;
+  m.position.y = n.ht / 2; grp.add(m); n.pickMesh = m;   // la malla que se elige con el puntero (pickNode)
   n.meshKey = n.hx + ',' + n.hz; dirty = true;
 }
 function mountNode(n) {
   const grp = new T.Group(); grp.userData.id = n.id;
-  scene.add(grp); n.grp = grp; buildNodeMesh(n);
+  floorOf(n.f).grp.add(grp); n.grp = grp; buildNodeMesh(n);
 }
 // retira de la escena un nodo quitado (objetos añadidos en el visor)
 function unmountNode(n) {
   if (!n.grp) return;
-  if (n.pickMesh) { const k = pick.indexOf(n.pickMesh); if (k >= 0) pick.splice(k, 1); }
-  clearGroup(n.grp); scene.remove(n.grp); n.grp = null; n.meshKey = '';
+  n.pickMesh = null; clearGroup(n.grp); n.grp.parent.remove(n.grp); n.grp = null; n.meshKey = '';
   if (n.mats) {
     const k = srcTops.findIndex(o => o.tex === (n.mats.top && n.mats.top.map)); if (k >= 0) srcTops.splice(k, 1);
     for (const m of Object.values(n.mats)) if (m && m.dispose) { if (m.map) m.map.dispose(); m.dispose(); }

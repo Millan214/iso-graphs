@@ -45,6 +45,11 @@ Los fragmentos de `runtime/` comparten ámbito: lo que declara uno lo ven los si
   - `LIMITS`: `maxEvals` acota el tiempo, `reach` cuánto puede alejarse un nodo de su sitio en el modo suave, `comfort` la separación que no se reduce.
   - Opciones: `locked` (ids que no se mueven, además de los `lock` y de los extremos de flechas con `via`), `start` (posiciones de partida para «desde cero»), `always` (devuelve el resultado aunque no mejore).
   - Al cambiar pesos, mira capturas del resultado: una disposición con 0 cruces puede ser peor si aprieta los nodos o da rodeos.
+- **El visor trabaja por plantas.** Cada nodo tiene `n.f`: `''` si está en el suelo o el id del proceso que lo contiene, y sus `x`/`z` son locales de esa planta (relativas al centro del proceso). `NODES` y `edges` tienen todas las plantas; las flechas y las zonas no cruzan de una a otra.
+  - Lo que edita (colisiones, puntero, asas, **Ordenar**, objetos nuevos) mira solo la planta activa: usa `onFloor()`, `edgesOn()` y `liveZones()`, nunca `NODES` o `edges` a secas.
+  - Cada planta es un grupo de Three.js (`floorOf(f).grp`) colocado en `floorOrigin(f)`, con sus rutas y sus zonas. `routeAll` solo vuelve a enrutar las plantas en las que algo ha cambiado.
+  - `groundAt` y `isoflow.project` hablan en coordenadas de la planta activa.
+  - Borrar un proceso borra lo que tiene dentro.
 - **`model.mjs`, `router.mjs` y `arrange.mjs` no pueden tener `import`**: la build los rechaza. Si necesitas algo nuevo en los dos lados, ponlo en `model.mjs`.
 - **Para un texto nuevo de la interfaz**, añade la clave en todos los idiomas de `i18n.mjs`. En la plantilla va como `{{t.clave}}` y en el visor como `TXT.clave`. Una clave que falta hace fallar la build.
 - **Para un idioma nuevo**, copia un bloque de `i18n.mjs` y añade el código en `lib/spec.mjs` (lista de `meta.lang`) y en el esquema.

@@ -31,8 +31,9 @@ function tidyStart(scratch) {
   if (tidyRun) return;
   if (tidyBefore) tidyDiscard(true);          // «desde cero» parte de lo que había, no de la propuesta suave
   flushKb(); sel = null; hov = null; focus();
-  const nodes = NODES.map(n => Model.prepareNode({ id: n.id, kind: n.kind, hx: n.hx, hz: n.hz, x: n.x, z: n.z, lock: n.lock }));
-  const es = edges.map(e => ({ a: e.a, b: e.b, sp: e.sp, tp: e.tp, wps: e.wps.map(w => [w[0], w[1]]) }));
+  // ordena la planta activa: sus nodos, sus flechas y sus zonas
+  const nodes = onFloor().map(n => Model.prepareNode({ id: n.id, kind: n.kind, hx: n.hx, hz: n.hz, x: n.x, z: n.z, lock: n.lock }));
+  const es = edgesOn().map(e => ({ a: e.a, b: e.b, sp: e.sp, tp: e.tp, wps: e.wps.map(w => [w[0], w[1]]) }));
   const zs = liveZones();
   const opts = {};
   if (scratch) {
@@ -55,10 +56,10 @@ function tidyStart(scratch) {
   setTimeout(tick, 30);
 }
 function tidyDone(res, scratch) {
-  const moved = NODES.filter(n => { const p = res.positions[n.id]; return p[0] !== n.x || p[1] !== n.z; });
+  const moved = onFloor().filter(n => { const p = res.positions[n.id]; return p[0] !== n.x || p[1] !== n.z; });
   if (!moved.length || (!res.improved && !scratch)) { tidyShow(TXT.tidyNone, scratch ? ['close'] : ['scratch', 'close']); return; }
   tidyBefore = snap();
-  for (const n of NODES) { const p = res.positions[n.id]; n.x = p[0]; n.z = p[1]; }
+  for (const n of onFloor()) { const p = res.positions[n.id]; n.x = p[0]; n.z = p[1]; }
   rebuild(); tweenTo(fit(), 500);
   tidyShow(fill(TXT.tidyResult, { b0: res.before.bridges, b1: res.after.bridges, t0: res.before.bends, t1: res.after.bends, n: moved.length }),
     scratch ? ['apply', 'discard'] : ['apply', 'discard', 'scratch']);

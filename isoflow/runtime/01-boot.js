@@ -7,11 +7,22 @@ const T = THREE;
 const COL = { bg: new T.Color(SPEC.bg).getHex() };
 for (const k in SPEC.palette) COL[k] = new T.Color(SPEC.palette[k]).getHex();
 const MAJOR = 3;                       // una línea marcada cada 3 celdas; Mayús+flecha mueve 3 celdas
-const NODES = SPEC.nodes.map(n => Model.prepareNode({ ...n }));
+/* ---------- plantas ----------
+   Cada nodo vive en una planta: la del suelo ('') o la de dentro de un proceso (su id). n.f dice cuál, y x/z son
+   coordenadas locales de esa planta (las de dentro de un proceso, relativas a su centro). Las flechas unen nodos de una
+   misma planta y las zonas agrupan nodos de una misma planta. NODES y edges tienen todo; cada planta se enruta y se
+   dibuja por separado (03-routes.js) y solo se edita la planta activa (activeFloor). */
+const NODES = SPEC.nodes.map(n => Object.assign(Model.prepareNode({ ...n }), { f: n.parent || '' }));
 const byId = {}; for (const n of NODES) byId[n.id] = n;
-const ZONES = SPEC.zones.map(z => ({ ...z }));
-// zonas que aún tienen algún nodo, con solo esos nodos (live y box los pone buildZones en 02-scene.js)
-const liveZones = () => ZONES.filter(z => z.box).map(z => ({ label: z.label, members: z.live, pad: z.pad }));
+// procesos abiertos, del suelo hacia arriba; la planta activa es la del último ('' si no hay ninguno abierto)
+const openChain = [];
+let activeFloor = '';
+const onFloor = (f = activeFloor) => NODES.filter(n => n.f === f);
+const edgesOn = (f = activeFloor) => edges.filter(e => byId[e.a] && byId[e.a].f === f);
+// la planta de una zona es la de sus nodos
+const ZONES = SPEC.zones.map(z => ({ ...z, f: byId[z.members[0]].f }));
+// zonas de la planta f que aún tienen algún nodo, con solo esos nodos (live y box los pone buildZones en 02-scene.js)
+const liveZones = (f = activeFloor) => ZONES.filter(z => z.f === f && z.box).map(z => ({ label: z.label, members: z.live, pad: z.pad }));
 const nameOf = Model.nameOf;
 // una arista: origen, destino, anclajes fijados (lado + desplazamiento) y puntos de paso
 let edges = Model.freshEdges(SPEC.edges);
@@ -25,16 +36,19 @@ const SPEC_IDS = new Set(NODES.map(n => n.id)), ADD_KINDS = ['source', 'process'
 const SPEC_NODES = [...NODES], specOrder = new Map(SPEC_NODES.map((n, i) => [n.id, i]));
 let retired = [];
 function makeAdded(d, x, z) {
-  const n = Model.prepareNode({ id: d.id, kind: d.kind, label: d.label, tier: d.tier || 'neutral', hx: 1, hz: 1, x, z, added: true });
+  const n = Model.prepareNode({ id: d.id, kind: d.kind, label: d.label, tier: d.tier || 'neutral', hx: 1, hz: 1, x, z, added: true, f: d.p || '' });
   if (n.kind === 'source') n.icon = d.icon || 'DATA';
   NODES.push(n); byId[n.id] = n; return n;
 }
-// quita un nodo (añadido o de la especificación) y sus flechas
+// quita un nodo (añadido o de la especificación), sus flechas y todo lo que haya dentro de él
 function removeNode(n) {
   const k = NODES.indexOf(n); if (k < 0) return;
-  NODES.splice(k, 1); delete byId[n.id]; retired.push(n);
+  for (const c of NODES.filter(c => c.f === n.id)) removeNode(c);
+  NODES.splice(NODES.indexOf(n), 1); delete byId[n.id]; retired.push(n);
   edges = edges.filter(e => e.a !== n.id && e.b !== n.id);
 }
+// quita los nodos cuya planta ya no existe (su proceso se borró): un diseño mal formado no deja nodos sueltos
+function pruneOrphans() { for (let again = true; again;) { again = false; for (const n of NODES) if (n.f && !byId[n.f]) { removeNode(n); again = true; break; } } }
 // devuelve un nodo borrado de la especificación, con su posición, tamaño y candado originales (el diseño los corrige después)
 function restoreSpec(n) {
   if (byId[n.id]) return;
@@ -45,11 +59,13 @@ function restoreSpec(n) {
   const ord = m => specOrder.has(m.id) ? specOrder.get(m.id) : 1e9; NODES.sort((a, b) => ord(a) - ord(b));
 }
 const okAdd = d => d && typeof d.id === 'string' && /^[\w-]{1,40}$/.test(d.id) && !SPEC_IDS.has(d.id) && ADD_KINDS.includes(d.kind)
-  && typeof d.label === 'string' && d.label.length <= 60 && (d.tier == null || d.tier in COL) && (d.icon == null || (typeof d.icon === 'string' && d.icon.length <= 6));
+  && typeof d.label === 'string' && d.label.length <= 60 && (d.tier == null || d.tier in COL) && (d.icon == null || (typeof d.icon === 'string' && d.icon.length <= 6))
+  && (d.p == null || typeof d.p === 'string');
 // n: id → [x, z, hx, hz, bloqueado] (tamaño y bloqueo son opcionales al leer: los diseños antiguos no los guardaban)
-// add: objetos añadidos [{id, kind, label, tier, icon}] (su posición va en n) · del: ids de la especificación borrados en el visor
+// add: objetos añadidos [{id, kind, label, tier, icon, p}] (su posición va en n; p: el proceso en el que está, si no está
+// en el suelo) · del: ids de la especificación borrados en el visor
 const layout = () => ({ n: Object.fromEntries(NODES.map(n => [n.id, [n.x, n.z, n.hx, n.hz, n.lock ? 1 : 0]])), e: edges.map(e => ({ a: e.a, b: e.b, sp: e.sp, tp: e.tp, w: e.wps })),
-  add: NODES.filter(n => n.added).map(n => { const d = { id: n.id, kind: n.kind, label: n.label, tier: n.tier }; if (n.icon) d.icon = n.icon; return d; }),
+  add: NODES.filter(n => n.added).map(n => { const d = { id: n.id, kind: n.kind, label: n.label, tier: n.tier }; if (n.icon) d.icon = n.icon; if (n.f) d.p = n.f; return d; }),
   del: SPEC_NODES.filter(n => byId[n.id] !== n).map(n => n.id) });
 const snap = () => JSON.stringify(layout());
 const isInt = Model.isGridInt;
@@ -58,13 +74,16 @@ function applyLayout(L) {
   // los nodos de la especificación son todos menos los que el diseño da por borrados (un diseño sin del no borra ninguno)
   const del = new Set(Array.isArray(L.del) ? L.del : []);
   for (const n of SPEC_NODES) if (del.has(n.id)) removeNode(n); else restoreSpec(n);
+  pruneOrphans();
   // los objetos añadidos son los que diga el diseño: sobran los que no estén, y se crean los que falten
   const want = (Array.isArray(L.add) ? L.add : []).filter(okAdd), wantIds = new Set(want.map(d => d.id));
   for (const n of NODES.filter(n => n.added && !wantIds.has(n.id))) removeNode(n);
   for (const d of want) {
     const p = L.n && L.n[d.id]; if (!Array.isArray(p) || !isInt(p[0]) || !isInt(p[1])) continue;
-    const n = byId[d.id];
-    if (n && (n.kind !== d.kind || n.tier !== (d.tier || 'neutral'))) removeNode(n);   // otro tipo u otro color: se rehace la malla
+    const n = byId[d.id], par = d.p && byId[d.p];
+    if (d.p && (!par || par.kind !== 'process')) { if (n) removeNode(n); continue; }   // su proceso ya no está: él tampoco
+    // otro tipo, otro color u otra planta: se rehace
+    if (n && (n.kind !== d.kind || n.tier !== (d.tier || 'neutral') || n.f !== (d.p || ''))) removeNode(n);
     if (!byId[d.id]) makeAdded(d, p[0], p[1]); else { byId[d.id].label = d.label; if (d.icon) byId[d.id].icon = d.icon; }
   }
   if (L.n) for (const id in L.n) {
@@ -76,7 +95,7 @@ function applyLayout(L) {
   if (Array.isArray(L.e)) {
     const out = [];
     for (const e of L.e) {
-      if (!e || !byId[e.a] || !byId[e.b] || e.a === e.b) continue;
+      if (!e || !byId[e.a] || !byId[e.b] || e.a === e.b || byId[e.a].f !== byId[e.b].f) continue;   // una flecha no cambia de planta
       const sp = e.sp ?? null, tp = e.tp ?? null; if (!Model.okPin(byId[e.a], sp) || !Model.okPin(byId[e.b], tp)) continue;
       const w = Array.isArray(e.w) ? e.w.filter(p => Array.isArray(p) && isInt(p[0]) && isInt(p[1])).map(p => [p[0], p[1]]) : [];
       const orig = SPEC.edges.find(s => s.a === e.a && s.b === e.b);

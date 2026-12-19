@@ -19,8 +19,15 @@ function rebuild() {
   for (const n of NODES) { if (!n.grp) mountNode(n); if (!labels.some(L => L.n === n)) mountLabel(n); }
   for (const L of labels) { const n = byId[L.id]; if (n.added && L.el.textContent !== n.label) L.el.textContent = n.label; }
   for (const n of NODES) { if (n.meshKey !== n.hx + ',' + n.hz) buildNodeMesh(n); n.grp.position.set(n.x, 0, n.z); }
-  for (const L of labels) { const n = byId[L.id]; L.pos.set(n.x, n.ht + .35, n.z); L.el.classList.toggle('locked', n.lock); }
-  buildZones(); routeAll(); buildRoutes();
+  // cada planta sobre su proceso; solo se ven el suelo y las abiertas (una planta sin proceso no tiene origen)
+  for (const F of FLOORS.values()) { const o = floorOrigin(F.f); F.grp.visible = !!o && floorShown(F.f); if (o) F.grp.position.copy(o); }
+  // las asas, los márgenes y la flecha nueva se dibujan en la planta activa
+  for (const g of [handleGroup, marginGroup, linkGroup]) if (g.parent !== floorOf(activeFloor).grp) floorOf(activeFloor).grp.add(g);
+  for (const L of labels) {
+    const n = byId[L.id], o = floorOrigin(n.f) || ZERO;
+    L.pos.set(o.x + n.x, o.y + n.ht + .35, o.z + n.z); L.el.classList.toggle('locked', n.lock); L.el.classList.toggle('away', !floorShown(n.f));
+  }
+  buildZones(); routeAll();
   nb = {}; for (const n of NODES) nb[n.id] = new Set([n.id]);
   for (const r of routes) { nb[r.a.id].add(r.b.id); nb[r.b.id].add(r.a.id); }
   statsEl.textContent = routes.length + ' ' + TXT.routes + ' · ' + nBridges + ' ' + TXT.bridges + (nRelax ? ' · ' + nRelax + ' ' + TXT.relaxed : '') + (nUnrouted ? ' · ' + nUnrouted + ' ' + TXT.unrouted : '');
@@ -51,20 +58,26 @@ function applyCam() {
 }
 const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0), ndc = new T.Vector2();
 function setNdc(cx, cy) { const b = renderer.domElement.getBoundingClientRect(); ndc.set((cx - b.left) / b.width * 2 - 1, -((cy - b.top) / b.height) * 2 + 1); }
-function groundAt(cx, cy) { applyCam(); setNdc(cx, cy); ray.setFromCamera(ndc, cam); const p = new T.Vector3(); ray.ray.intersectPlane(plane, p); return p; }
+// punto del suelo de la planta activa bajo el puntero, en sus coordenadas locales
+function groundAt(cx, cy) {
+  const o = floorOrigin(activeFloor) || ZERO; plane.constant = -o.y;
+  applyCam(); setNdc(cx, cy); ray.setFromCamera(ndc, cam); const p = new T.Vector3(); ray.ray.intersectPlane(plane, p); p.x -= o.x; p.z -= o.z; return p;
+}
 const ppu = () => renderer.domElement.clientHeight / ((cam.top - cam.bottom) / cam.zoom);
 const clampZ = z => Math.min(12, Math.max(.25, z));
 function zoomAt(cx, cy, f) { const g0 = groundAt(cx, cy); st.zoom = clampZ(st.zoom * f); const g1 = groundAt(cx, cy); st.tx += g0.x - g1.x; st.tz += g0.z - g1.z; dirty = true; }
-// encuadre que muestra todo el diagrama dejando sitio a la cabecera y al pie
+// encuadre que muestra toda la planta activa dejando sitio a la cabecera y al pie
 // want: vista de VIEWS (por defecto, la actual)
 function fit(want = VIEWS[view]) {
-  const { el, az } = want;
+  const { el, az } = want, o = floorOrigin(activeFloor) || ZERO;
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-  for (const b of zoneBoxes) { x0 = Math.min(x0, b[0]); z0 = Math.min(z0, b[1]); x1 = Math.max(x1, b[2]); z1 = Math.max(z1, b[3]); }
-  for (const n of NODES) { x0 = Math.min(x0, n.x - 2); x1 = Math.max(x1, n.x + 2); z0 = Math.min(z0, n.z - 2); z1 = Math.max(z1, n.z + 2); }
+  for (const zn of ZONES) if (zn.f === activeFloor && zn.box) { const b = zn.box; x0 = Math.min(x0, b[0]); z0 = Math.min(z0, b[1]); x1 = Math.max(x1, b[2]); z1 = Math.max(z1, b[3]); }
+  for (const n of onFloor()) { x0 = Math.min(x0, n.x - 2); x1 = Math.max(x1, n.x + 2); z0 = Math.min(z0, n.z - 2); z1 = Math.max(z1, n.z + 2); }
+  if (x0 === Infinity) { x0 = z0 = -6; x1 = z1 = 6; }   // planta vacía
+  x0 += o.x; x1 += o.x; z0 += o.z; z1 += o.z;
   const keep = { ...st }; st.tx = (x0 + x1) / 2; st.tz = (z0 + z1) / 2; st.el = el; st.az = az; st.zoom = 1; applyCam();
   let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; const v = new T.Vector3();
-  for (const X of [x0 - 2, x1]) for (const Z of [z0 - 2, z1]) for (const Yy of [0, 2.8]) { v.set(X, Yy, Z).applyMatrix4(cam.matrixWorldInverse); a = Math.min(a, v.x); b = Math.max(b, v.x); c = Math.min(c, v.y); d = Math.max(d, v.y); }
+  for (const X of [x0 - 2, x1]) for (const Z of [z0 - 2, z1]) for (const Yy of [o.y, o.y + 2.8]) { v.set(X, Yy, Z).applyMatrix4(cam.matrixWorldInverse); a = Math.min(a, v.x); b = Math.max(b, v.x); c = Math.min(c, v.y); d = Math.max(d, v.y); }
   const vw = cam.right - cam.left, vh = cam.top - cam.bottom, top = 86, bot = 40, hp = renderer.domElement.clientHeight || 1;
   const zoom = clampZ(Math.min(vw / (b - a), vh * (1 - (top + bot) / hp) / (d - c)) * .94);
   const mx = (a + b) / 2, my = (c + d) / 2;

@@ -35,5 +35,6 @@ fontsReady.catch(() => {}).then(() => { makeZoneLabels(); for (const o of srcTop
 // acceso para depurar desde la consola
 // project(x, z, y): punto de la cuadrícula → coordenadas de pantalla (para pruebas que simulan el puntero)
 window.isoflow = { spec: SPEC, layout,
-  project(x, z, y = 0) { applyCam(); const p = new T.Vector3(x, y, z).project(cam), b = renderer.domElement.getBoundingClientRect(); return { x: b.left + (p.x + 1) / 2 * b.width, y: b.top + (1 - p.y) / 2 * b.height }; },
-  get routes() { return routes.map(r => ({ from: r.a.id, to: r.b.id, pts: r.pts, bridges: r.bridges.length, bends: r.bends, tight: r.tight, relaxed: r.relaxed })); } };
+  // x, z en coordenadas de la planta activa
+  project(x, z, y = 0) { applyCam(); const o = floorOrigin(activeFloor) || ZERO, p = new T.Vector3(o.x + x, o.y + y, o.z + z).project(cam), b = renderer.domElement.getBoundingClientRect(); return { x: b.left + (p.x + 1) / 2 * b.width, y: b.top + (1 - p.y) / 2 * b.height }; },
+  get routes() { return routes.map(r => ({ floor: r.a.f, from: r.a.id, to: r.b.id, pts: r.pts, bridges: r.bridges.length, bends: r.bends, tight: r.tight, relaxed: r.relaxed })); } };

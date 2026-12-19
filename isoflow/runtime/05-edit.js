@@ -24,7 +24,11 @@ function focus() {
   dirty = true;
 }
 // las mallas recién movidas o creadas aún no tienen su matriz al día si no se ha dibujado un fotograma
-function pickNode(cx, cy) { applyCam(); scene.updateMatrixWorld(); setNdc(cx, cy); ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(pick, false)[0]; return h ? h.object.parent.userData.id : null; }
+// solo se eligen nodos de la planta activa
+function pickNode(cx, cy) {
+  applyCam(); scene.updateMatrixWorld(); setNdc(cx, cy); ray.setFromCamera(ndc, cam);
+  const h = ray.intersectObjects(onFloor().map(n => n.pickMesh).filter(Boolean), false)[0]; return h ? h.object.parent.userData.id : null;
+}
 function segDist(px, pz, a, b) { const vx = b[0] - a[0], vz = b[1] - a[1], L2 = vx * vx + vz * vz || 1; let t = ((px - a[0]) * vx + (pz - a[1]) * vz) / L2; t = Math.max(0, Math.min(1, t)); return [Math.hypot(px - a[0] - vx * t, pz - a[1] - vz * t), t]; }
 // qué hay bajo el puntero: asa de punto de paso, extremo de flecha, nodo, cuerpo de una ruta o nada
 function hitTest(cx, cy, touch) {
@@ -35,7 +39,8 @@ function hitTest(cx, cy, touch) {
     const d = Math.hypot(c.x - g.x, c.z - g.z); if (d < thrE && d < bd) { bd = d; best = { t: 'size', n: byId[sel.id], sx: c.sx, sz: c.sz }; }
   }
   if (best) return best;
-  for (const r of routes) {
+  const here = floorOf(activeFloor).routes;   // solo las flechas de la planta activa
+  for (const r of here) {
     const e = r.e;
     e.wps.forEach((w, j) => { const d = Math.hypot(w[0] - g.x, w[1] - g.z); if (d < thrE && d < bd) { bd = d; best = { t: 'wp', e, idx: j }; } });
     const a = r.pts[0], b = r.pts[r.pts.length - 1];
@@ -45,13 +50,13 @@ function hitTest(cx, cy, touch) {
   if (best) return best;
   const nid = pickNode(cx, cy); if (nid) return { t: 'node', id: nid };
   const thrR = 9 * k / u; bd = thrR;
-  for (const r of routes) for (let s = 0; s < r.poly.length - 1; s++) { const [d] = segDist(g.x, g.z, r.poly[s], r.poly[s + 1]); if (d < bd) { bd = d; best = { t: 'route', e: r.e, r }; } }
+  for (const r of here) for (let s = 0; s < r.poly.length - 1; s++) { const [d] = segDist(g.x, g.z, r.poly[s], r.poly[s + 1]); if (d < bd) { bd = d; best = { t: 'route', e: r.e, r }; } }
   return best || { t: 'none' };
 }
 
 /* ---------- edición ---------- */
-const insideNode = (x, z) => NODES.some(n => Math.abs(x - n.x) <= n.hx && Math.abs(z - n.z) <= n.hz);
-const canPlace = (n, x, z) => Router.canPlace(n, x, z, NODES);
+const insideNode = (x, z) => onFloor().some(n => Math.abs(x - n.x) <= n.hx && Math.abs(z - n.z) <= n.hz);
+const canPlace = (n, x, z) => Router.canPlace(n, x, z, onFloor(n.f));
 function along(poly, x, z) { // distancia sobre la ruta del punto más cercano
   let best = Infinity, acc = 0, res = 0;
   for (let s = 0; s < poly.length - 1; s++) { const a = poly[s], b = poly[s + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); const [d, t] = segDist(x, z, a, b); if (d < best) { best = d; res = acc + t * L; } acc += L; }
@@ -68,7 +73,7 @@ function resizeNode(n, hx, hz) {
     const p = e[key]; if (e[end] !== n.id || !p) continue;
     const lim = (p.s & 1) ? n.hx : n.hz; p.o = Math.max(-lim, Math.min(lim, p.o));
   }
-  for (const e of edges) e.wps = e.wps.filter(w => !(Math.abs(w[0] - n.x) <= n.hx && Math.abs(w[1] - n.z) <= n.hz));
+  for (const e of edgesOn(n.f)) e.wps = e.wps.filter(w => !(Math.abs(w[0] - n.x) <= n.hx && Math.abs(w[1] - n.z) <= n.hz));
   rebuild(); return true;
 }
 // medio tamaño cuyo borde visible queda más cerca de la distancia d al centro
@@ -103,7 +108,7 @@ function editMove(cx, cy) {
     if ((p[0] !== w[0] || p[1] !== w[1]) && !insideNode(p[0], p[1])) { drag.e.wps[drag.idx] = p; rebuild(); }
   } else if (drag.t === 'end') {           // arrastrar un extremo lo ancla en otro punto del borde, o en otro nodo
     const e = drag.e; let best = null, bd = 1.8;
-    for (const n of NODES) { const d = Math.hypot(Math.max(0, Math.abs(g.x - n.x) - n.vx), Math.max(0, Math.abs(g.z - n.z) - n.vz)); if (d < bd) { bd = d; best = n; } }
+    for (const n of onFloor()) { const d = Math.hypot(Math.max(0, Math.abs(g.x - n.x) - n.vx), Math.max(0, Math.abs(g.z - n.z) - n.vz)); if (d < bd) { bd = d; best = n; } }
     if (!best || best.id === (drag.which === 'a' ? e.b : e.a)) return;
     let bp = null, pd = Infinity;
     for (const p of Router.ports(best)) { const s = Router.stubEnd(best, p), d = Math.hypot(s[0] - g.x, s[1] - g.z); if (d < pd) { pd = d; bp = p; } }
@@ -355,19 +360,19 @@ function addObject(kind, g) {
     for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
       if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
       const x = x0 + dx, z = z0 + dz, d = Math.hypot(dx, dz);
-      if (d < bd && Router.canPlace(probe, x, z, NODES)) { bd = d; spot = [x, z]; }
+      if (d < bd && Router.canPlace(probe, x, z, onFloor())) { bd = d; spot = [x, z]; }
     }
   }
   if (!spot) { flash(TXT.noSpace); return; }
   let k = 1; while (byId['obj' + k]) k++;
   const base = TXT['kind_' + kind]; let j = 1; while (NODES.some(n => n.label === base + ' ' + j)) j++;
   const before = snap();
-  const n = makeAdded({ id: 'obj' + k, kind, label: base + ' ' + j, tier: 'neutral', icon: kind === 'source' ? 'DATA' : undefined }, spot[0], spot[1]);
+  const n = makeAdded({ id: 'obj' + k, kind, label: base + ' ' + j, tier: 'neutral', icon: kind === 'source' ? 'DATA' : undefined, p: activeFloor || undefined }, spot[0], spot[1]);
   sel = { t: 'node', id: n.id }; hov = null; rebuild(); commit(before);
 }
 
 /* flecha nueva: un trazo discontinuo desde el borde del nodo hasta el puntero (o hasta el borde del destino) */
-const linkGroup = new T.Group(); scene.add(linkGroup);
+const linkGroup = new T.Group();   // va en la planta activa (rebuild)
 const linkMat = new T.MeshBasicMaterial({ color: 0xf2f2f2, transparent: true, opacity: .65, depthTest: false, side: T.DoubleSide });
 function edgeOf(n, ux, uz) {   // punto del borde visible de n en la dirección (ux, uz), un poco hacia fuera
   const t = n.kind === 'database' ? n.r : Math.min(ux ? n.vx / Math.abs(ux) : Infinity, uz ? n.vz / Math.abs(uz) : Infinity);

@@ -1,13 +1,27 @@
 /* ---------- rutas: cintas planas, giros a 90°, puentes, punta de flecha y destellos de flujo ---------- */
+// routes: las de todas las plantas (cada una guarda las suyas en floorOf(f).routes); los totales suman todas
 let routes = [], nBridges = 0, nRelax = 0, nTight = 0, nUnrouted = 0;
 // mientras se arrastra algo se enruta en una sola pasada (rápida); al soltar se hace el repaso completo,
 // que es el que da el mismo resultado que `isoflow check`
 let quickRoute = false;
+/* cada planta se enruta por separado y solo si ha cambiado algo en ella: sus nodos, sus flechas, sus zonas o la pasada
+   (rápida o completa). Si las flechas o los nodos son objetos nuevos (deshacer, cargar un diseño) también se rehace, para
+   que las rutas apunten a los objetos vivos. */
 function routeAll() {
-  const r = Router.routeAll(NODES, edges, { soft: Model.zoneLabelBoxes(liveZones(), byId), passes: quickRoute ? 0 : undefined });
-  routes = r.routes; nBridges = r.nBridges; nRelax = r.nRelax; nTight = r.nTight; nUnrouted = r.unrouted.length;
+  const live = new Set(edges), present = new Set(NODES.map(n => n.f));
+  for (const F of FLOORS.values()) if (!present.has(F.f) && F.key) { F.routes = []; F.key = ''; F.stat = { bridges: 0, relaxed: 0, tight: 0, unrouted: 0 }; buildRoutes(F); }
+  for (const f of present) {
+    const F = floorOf(f), ns = onFloor(f), es = edgesOn(f), soft = Model.zoneLabelBoxes(liveZones(f), byId);
+    const key = (quickRoute ? 'q' : 'f') + JSON.stringify([ns.map(n => [n.id, n.x, n.z, n.hx, n.hz]), es.map(e => [e.a, e.b, e.sp, e.tp, e.wps]), soft]);
+    if (key === F.key && F.nEdges === es.length && F.routes.every(r => live.has(r.e) && byId[r.a.id] === r.a && byId[r.b.id] === r.b)) continue;
+    const r = Router.routeAll(ns, es, { soft, passes: quickRoute ? 0 : undefined });
+    F.routes = r.routes; F.key = key; F.nEdges = es.length;
+    F.stat = { bridges: r.nBridges, relaxed: r.nRelax, tight: r.nTight, unrouted: r.unrouted.length };
+    buildRoutes(F);
+  }
+  routes = []; nBridges = nRelax = nTight = nUnrouted = 0;
+  for (const F of FLOORS.values()) { routes.push(...F.routes); nBridges += F.stat.bridges; nRelax += F.stat.relaxed; nTight += F.stat.tight; nUnrouted += F.stat.unrouted; }
 }
-const routeGroup = new T.Group(); scene.add(routeGroup);
 const casingMat = new T.MeshBasicMaterial({ color: COL.bg, side: T.DoubleSide });
 const flowT = { value: 0 };
 const FLOW_VS = 'attribute float dist;varying float vD;void main(){vD=dist;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
@@ -16,12 +30,13 @@ const FLOW_FS = 'uniform vec3 color;uniform float t;uniform float amp;varying fl
   + 'float lum=dot(color,vec3(0.299,0.587,0.114));float light=step(0.75,lum);'
   + 'vec3 tgt=mix(vec3(1.0),vec3(0.07,0.07,0.09),light);float s=mix(0.55,0.8,light);'
   + 'gl_FragColor=vec4(mix(color,tgt,s*p*amp),1.0);}';
-let oldMats = [];
 /* geometría de una cinta: media anchura, altura sobre el suelo, puente (alto y media longitud), punta de flecha (largo y
    medio ancho) y radio de un giro suelto; en un mazo, cada carril hacia fuera suma 1 al radio (arcos concéntricos) */
 const HW = .085, RY = .03, BH = .5, BL = .42, AL = .62, AW = .3, R0 = .5, R_NEST = 3;
-function buildRoutes() {
-  clearGroup(routeGroup); for (const m of oldMats) m.dispose(); oldMats = [];
+// dibuja las rutas de la planta F en su grupo (los mazos y los cruces se miran dentro de la planta)
+function buildRoutes(F) {
+  const routes = F.routes, routeGroup = F.routeGrp;
+  clearGroup(routeGroup); for (const m of F.mats) m.dispose(); F.mats = []; dirty = true;
   const key = (x, z) => x + ',' + z, unit = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / L, (b[1] - a[1]) / L, L]; };
   // esquinas de cada ruta (sin los puntos intermedios de los tramos rectos) y dónde gira cada una
   const crossAt = new Set(), cornerAt = new Map();
@@ -106,7 +121,7 @@ function buildRoutes() {
     r.poly = line.map(p => [p[0], p[2]]); r.poly.push(tip);   // eje dibujado: lo usan la selección y los puntos de paso
     r.col = new T.Color(COL[Model.edgeTier(r.a, r.b, r.e)]); r.dim = r.col.clone().lerp(new T.Color(COL.bg), .78);
     r.mat = new T.ShaderMaterial({ uniforms: { color: { value: r.col.clone() }, amp: { value: 1 }, t: flowT }, vertexShader: FLOW_VS, fragmentShader: FLOW_FS, side: T.DoubleSide });
-    oldMats.push(r.mat);
+    F.mats.push(r.mat);
     const rm = quadsMesh(P, r.mat); rm.geometry.setAttribute('dist', new T.Float32BufferAttribute(Dd, 1));
     routeGroup.add(rm);
     if (C.length) routeGroup.add(quadsMesh(C, casingMat));
@@ -114,7 +129,7 @@ function buildRoutes() {
 }
 
 /* asas de edición: extremos (anillo = automático, disco = anclado) y puntos de paso */
-const handleGroup = new T.Group(); scene.add(handleGroup);
+const handleGroup = new T.Group();
 const hRing = new T.RingGeometry(.15, .26, 28), hDisk = new T.CircleGeometry(.26, 28), hBack = new T.CircleGeometry(.34, 28);
 const hMat = new T.MeshBasicMaterial({ color: 0xf2f2f2, depthTest: false }), hBackMat = new T.MeshBasicMaterial({ color: COL.bg, depthTest: false });
 function addHandle(x, z, geo, mat) {
@@ -131,11 +146,11 @@ function addSquare(x, z) {
 /* margen de colisión: mientras se mueve o redimensiona un nodo se ve el área que reserva (su medio tamaño + MIN_GAP/2
    por lado), y la de los nodos cercanos. Dos nodos chocan justo cuando sus márgenes se solapan (Router.canPlace),
    así que los márgenes pueden tocarse pero no montarse. Los que bloquean el último intento se ven en rojo. */
-const marginGroup = new T.Group(); scene.add(marginGroup);
+const marginGroup = new T.Group();
 const M_HALF = Router.MIN_GAP / 2, M_NEAR = 6, M_BLOCK = 0xff6161;   // M_NEAR: holgura (celdas) hasta la que un vecino aún se muestra
 const marginBox = (n, x = n.x, z = n.z, hx = n.hx, hz = n.hz) => [x - hx - M_HALF, z - hz - M_HALF, x + hx + M_HALF, z + hz + M_HALF];
 // nodos con los que chocaría n en (x,z) con medio tamaño (hx,hz)
-const blockersAt = (n, x, z, hx = n.hx, hz = n.hz) => NODES.filter(m => m !== n && Math.abs(x - m.x) < hx + m.hx + Router.MIN_GAP && Math.abs(z - m.z) < hz + m.hz + Router.MIN_GAP);
+const blockersAt = (n, x, z, hx = n.hx, hz = n.hz) => onFloor(n.f).filter(m => m !== n && Math.abs(x - m.x) < hx + m.hx + Router.MIN_GAP && Math.abs(z - m.z) < hz + m.hz + Router.MIN_GAP);
 let marginMats = [], marginKey = '';
 // solid: contorno continuo (el nodo que se mueve), para no confundirlo con el discontinuo de las zonas
 function addMargin(box, color, k, solid) {
@@ -154,7 +169,7 @@ function showMargins(n, block = []) {
   if (!n) return;
   const bl = new Set(block);
   addMargin(marginBox(n), bl.size ? M_BLOCK : COL[n.tier], 1, true);
-  for (const m of NODES) {
+  for (const m of onFloor(n.f)) {
     if (m === n) continue;
     // holgura entre los dos márgenes (0 = se tocan): cuanto más cerca, más visible
     const gap = Math.max(Math.abs(n.x - m.x) - n.hx - m.hx - Router.MIN_GAP, Math.abs(n.z - m.z) - n.hz - m.hz - Router.MIN_GAP);
