@@ -272,6 +272,8 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'Escape' && sel) { sel = null; focus(); }
   else if (e.key === 'Escape' && openChain.length && !typing(e)) closeFloor();
   else if (e.key === 'Enter' && e.target === stage && sel && sel.t === 'node') { e.preventDefault(); openInfo(sel.id); }
+  // E sube a la planta de un proceso y Q baja una (04b-floors.js); con un menú o una flecha a medias, no
+  else if (!e.ctrlKey && !e.metaKey && !e.altKey && !link && ctxEl.hidden && /^[qe]$/i.test(e.key)) { e.preventDefault(); if (e.key.toLowerCase() === 'e') floorUp(); else floorDown(); }
   else if ((e.key === 'Delete' || e.key === 'Backspace') && sel && !link && (e.target === stage || e.target === document.body)) { e.preventDefault(); flushKb(); deleteSelected(); }
   else if (sel && sel.t === 'node' && e.key.startsWith('Arrow') && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault();

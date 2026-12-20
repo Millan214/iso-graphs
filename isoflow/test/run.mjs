@@ -18,7 +18,7 @@ test('medallion: todas las rutas, sin tramos compartidos, pocos cruces y entrada
   const r = readSpecFile(join(ROOT, 'examples/medallion.isoflow.json'));
   eq(r.errors, [], 'errores');
   const c = analyze(r.spec);
-  eq([c.summary.routed, c.summary.shared, c.summary.unrouted, c.summary.tight], [21, 0, 0, 0]);
+  eq([c.summary.routed, c.summary.shared, c.summary.unrouted, c.summary.tight], [44, 0, 0, 0]);
   ok(c.summary.bridges <= 3, 'demasiados cruces: ' + c.summary.bridges);   // el enrutador anterior dejaba 7
   ok(c.ok, 'check no pasa');
 });

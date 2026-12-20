@@ -39,7 +39,7 @@ El esquema completo está en `schemas/isoflow.schema.json`. Aquí van el sentido
 
 ## Plantas: nodos dentro de un proceso
 
-Un proceso puede contener sus propios pasos. Quien abre el diagrama lo **expande** (clic derecho → **Expandir**, o el botón del panel de detalles): el proceso sube a una planta superior, se agranda y deja ver dentro sus nodos, que a su vez se pueden expandir.
+Un proceso puede contener sus propios pasos. Quien abre el diagrama lo **expande** (clic derecho → **Expandir**, el botón del panel de detalles o la tecla E): la cuadrícula sube una planta y deja ver encima los nodos de dentro del proceso, que a su vez se pueden expandir.
 
 ```json
 { "id": "clean", "label": "clean & join", "kind": "process" },

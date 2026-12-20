@@ -10,21 +10,17 @@ function mountLabel(n) {
 for (const n of NODES) mountLabel(n);
 let nb = {};
 
-/* posición y estado de cada etiqueta. Se ven las de las plantas abiertas cuando han terminado de subir; las de las
-   plantas de abajo, atenuadas. Un proceso abierto lleva su nombre en la esquina de atrás de su valla, y uno con nodos
-   dentro, una marca. */
+/* posición y estado de cada etiqueta. Se ven las de las plantas abiertas cuando su cuadrícula ha terminado de subir. Las
+   de las plantas de abajo se apagan lo mismo que sus nodos bajo la cuadrícula (updLabels, en 08-loop.js). Un proceso con
+   nodos dentro lleva una marca. */
 function syncLabels() {
-  const top = openChain.length;
   for (const L of labels) {
-    const n = byId[L.id], o = floorOrigin(n.f) || ZERO, F = FLOORS.get(n.id), open = floorShown(n.id) && F && F.box;
-    if (open) { const q = floorOrigin(n.id); L.pos.set(q.x + F.box[0], q.y + WALL_H + .2, q.z + F.box[1]); }
-    else L.pos.set(o.x + n.x, o.y + n.ht + .35, o.z + n.z);
+    const n = byId[L.id], o = floorOrigin(n.f) || ZERO;
+    L.baseY = o.y; L.pos.set(o.x + n.x, o.y + n.ht + .35, o.z + n.z);
     const ready = !n.f || (floorOf(n.f).t === 1 && floorShown(n.f));
     L.el.classList.toggle('locked', n.lock);
-    L.el.classList.toggle('away', !ready || !!(F && F.t > 0 && F.t < 1));   // toggle(x, undefined) alternaría: siempre un booleano   // mientras sube o baja, sin etiqueta
-    L.el.classList.toggle('low', levelOf(n.f) < top && !open);
-    L.el.classList.toggle('opened', !!open);
-    L.el.classList.toggle('nest', n.kind === 'process' && !open && NODES.some(c => c.f === n.id));
+    L.el.classList.toggle('away', !ready);   // mientras sube o baja su planta, sin etiqueta
+    L.el.classList.toggle('nest', n.kind === 'process' && NODES.some(c => c.f === n.id));
   }
   dirty = true;
 }
@@ -40,7 +36,7 @@ function rebuild() {
   for (const L of labels) { const n = byId[L.id]; if (n.added && L.el.textContent !== n.label) L.el.textContent = n.label; }
   for (const n of NODES) { if (n.meshKey !== n.hx + ',' + n.hz) buildNodeMesh(n); n.grp.position.set(n.x, 0, n.z); }
   buildZones(); routeAll();
-  // cada planta sobre su proceso, con su valla si está abierta (04b-floors.js); las asas, los márgenes y la flecha nueva
+  // cada planta abierta en su sitio y la cuadrícula a su altura (04b-floors.js); las asas, los márgenes y la flecha nueva
   // se dibujan en la planta activa
   placeFloors();
   for (const g of [handleGroup, marginGroup, linkGroup]) if (g.parent !== floorOf(activeFloor).grp) floorOf(activeFloor).grp.add(g);
@@ -66,11 +62,21 @@ const st = { tx: 0, tz: 0, zoom: 1, ...VIEWS.iso };
 // ejes del suelo que se ven hacia la derecha y hacia arriba en pantalla con el rumbo az
 const camRight = az => new T.Vector3(Math.sin(az), 0, -Math.cos(az)), camUp = az => new T.Vector3(-Math.cos(az), 0, -Math.sin(az));
 let anim = null;
+// altura a la que mira la cámara: la de la cuadrícula (flood, en 04b-floors.js). Al subir una planta la cámara sube con
+// ella, así que la cuadrícula se queda en el mismo sitio de la pantalla y las plantas de abajo se hunden.
+let camY = 0, camGoal = 0;
+// la cámara no va pegada a la cuadrícula: la sigue con un poco de retraso (CAM_LAG ms), para que el movimiento sea más natural
+const CAM_LAG = 170;
+function stepCam(dt) {
+  const d = camGoal - camY; if (!d) return false;
+  camY = reduce || Math.abs(d) < .002 ? camGoal : camY + d * (1 - Math.exp(-dt / CAM_LAG));
+  return true;
+}
 const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function applyCam() {
   const c = Math.cos(st.el), s = Math.sin(st.el), D = 200;
-  cam.position.set(st.tx + D * c * Math.cos(st.az), D * s, st.tz + D * c * Math.sin(st.az));
-  cam.up.copy(camUp(st.az)); cam.lookAt(st.tx, 0, st.tz);
+  cam.position.set(st.tx + D * c * Math.cos(st.az), camY + D * s, st.tz + D * c * Math.sin(st.az));
+  cam.up.copy(camUp(st.az)); cam.lookAt(st.tx, camY, st.tz);
   // el texto de las fuentes gira con la cámara: inclinado en isométrica, horizontal en la vista superior
   const rot = (VIEWS.iso.az - st.az) * 2; for (const o of srcTops) o.tex.rotation = rot;
   cam.zoom = st.zoom; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
@@ -85,19 +91,24 @@ function groundAt(cx, cy) {
 const ppu = () => renderer.domElement.clientHeight / ((cam.top - cam.bottom) / cam.zoom);
 const clampZ = z => Math.min(12, Math.max(.25, z));
 function zoomAt(cx, cy, f) { const g0 = groundAt(cx, cy); st.zoom = clampZ(st.zoom * f); const g1 = groundAt(cx, cy); st.tx += g0.x - g1.x; st.tz += g0.z - g1.z; dirty = true; }
-// encuadre que muestra toda la planta activa dejando sitio a la cabecera y al pie
+// encuadre que muestra el diagrama entero (la huella de los nodos y zonas de todas las plantas, a la altura de la
+// cuadrícula) dejando sitio a la cabecera y al pie. No depende de la planta abierta: la cámara sube y baja con la
+// cuadrícula (camY), así que el encuadre sigue valiendo.
 // want: vista de VIEWS (por defecto, la actual)
 function fit(want = VIEWS[view]) {
-  const { el, az } = want, o = floorOrigin(activeFloor) || ZERO;
-  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-  for (const zn of ZONES) if (zn.f === activeFloor && zn.box) { const b = zn.box; x0 = Math.min(x0, b[0]); z0 = Math.min(z0, b[1]); x1 = Math.max(x1, b[2]); z1 = Math.max(z1, b[3]); }
-  for (const n of onFloor()) { x0 = Math.min(x0, n.x - 2); x1 = Math.max(x1, n.x + 2); z0 = Math.min(z0, n.z - 2); z1 = Math.max(z1, n.z + 2); }
-  if (activeFloor) [x0, z0, x1, z1] = fenceBox(activeFloor);   // dentro de un proceso: toda su valla
-  if (x0 === Infinity) { x0 = z0 = -6; x1 = z1 = 6; }   // planta vacía
-  x0 += o.x; x1 += o.x; z0 += o.z; z1 += o.z;
+  const { el, az } = want, B = new Map();   // planta → [x0, z0, x1, z1, y] en el mundo
+  const grow = (f, a, b, c, d) => {
+    let q = B.get(f); if (q === undefined) { const o = floorOrigin(f); q = o ? [Infinity, Infinity, -Infinity, -Infinity, o] : null; B.set(f, q); }
+    if (q) { const o = q[4]; q[0] = Math.min(q[0], o.x + a); q[1] = Math.min(q[1], o.z + b); q[2] = Math.max(q[2], o.x + c); q[3] = Math.max(q[3], o.z + d); }
+  };
+  for (const zn of ZONES) if (zn.box) grow(zn.f, ...zn.box);
+  for (const n of NODES) grow(n.f, n.x - 2, n.z - 2, n.x + 2, n.z + 2);
+  const boxes = [...B.values()].filter(Boolean);
+  if (!boxes.length) boxes.push([-6, -6, 6, 6, ZERO]);   // diagrama vacío
+  const x0 = Math.min(...boxes.map(q => q[0])), z0 = Math.min(...boxes.map(q => q[1])), x1 = Math.max(...boxes.map(q => q[2])), z1 = Math.max(...boxes.map(q => q[3]));
   const keep = { ...st }; st.tx = (x0 + x1) / 2; st.tz = (z0 + z1) / 2; st.el = el; st.az = az; st.zoom = 1; applyCam();
   let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; const v = new T.Vector3();
-  for (const X of [x0 - 2, x1]) for (const Z of [z0 - 2, z1]) for (const Yy of [o.y, o.y + (activeFloor ? WALL_H + 1 : 2.8)]) { v.set(X, Yy, Z).applyMatrix4(cam.matrixWorldInverse); a = Math.min(a, v.x); b = Math.max(b, v.x); c = Math.min(c, v.y); d = Math.max(d, v.y); }
+  for (const q of boxes) for (const X of [q[0] - 2, q[2]]) for (const Z of [q[1] - 2, q[3]]) for (const Yy of [camY, camY + 2.8]) { v.set(X, Yy, Z).applyMatrix4(cam.matrixWorldInverse); a = Math.min(a, v.x); b = Math.max(b, v.x); c = Math.min(c, v.y); d = Math.max(d, v.y); }
   const vw = cam.right - cam.left, vh = cam.top - cam.bottom, top = 86, bot = 40, hp = renderer.domElement.clientHeight || 1;
   const zoom = clampZ(Math.min(vw / (b - a), vh * (1 - (top + bot) / hp) / (d - c)) * .94);
   const mx = (a + b) / 2, my = (c + d) / 2;

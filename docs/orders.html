@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Orders pipeline</title>
-<meta name="claude:search" content="Editable isometric data-flow diagram of an orders pipeline: a Stripe webhook and a CSV export are ingested into staging tables, cleaned into warehouse tables and aggregated into a reporting mart; failed records go to a dead-letter queue.">
+<meta name="claude:search" content="Editable isometric data-flow diagram of an orders pipeline: a Stripe webhook and a CSV export are ingested into staging tables, cleaned into warehouse tables and aggregated into a reporting mart; failed records go to a dead-letter queue. The ingest and clean steps expand to show their sub-steps.">
 <meta name="generator" content="isoflow 1.0.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,8 +19,8 @@ body{background:var(--bg);color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-s
 #stage canvas{display:block}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #labels.tiny{display:none}
-.lb{position:absolute;left:0;top:0;white-space:nowrap;font-weight:700;font-size:var(--fs,13px);line-height:1.25;padding:.12em .55em .16em;border-radius:7px;background:rgba(10,10,12,.86);border:1px solid color-mix(in srgb,currentColor 38%,transparent);box-shadow:0 2px 8px #0009;transition:opacity .15s}
-.lb.off{opacity:.22}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;font-weight:700;font-size:var(--fs,13px);line-height:1.25;padding:.12em .55em .16em;border-radius:7px;background:rgba(10,10,12,.86);border:1px solid color-mix(in srgb,currentColor 38%,transparent);box-shadow:0 2px 8px #0009;opacity:var(--thr,1);transition:opacity .15s}
+.lb.off{opacity:calc(var(--thr,1)*.22)}
 header{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-start;justify-content:space-between;padding:14px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));pointer-events:none}
 h1{font-size:clamp(22px,3vw,32px);line-height:1.05;margin:0;font-weight:800}
 header p{margin:4px 0 0;color:var(--dim);font-size:14px}
@@ -67,7 +67,7 @@ button:hover,.btn:hover{border-color:#7a7a82}
 button:disabled{opacity:.4;cursor:default;border-color:#3a3a40}
 button[aria-pressed=true]{background:#e8e8e8;color:#121212;border-color:#e8e8e8}
 button:focus-visible{outline:2px solid #ff7f7f;outline-offset:2px}
-footer{position:fixed;left:0;right:0;bottom:0;padding:10px 16px 14px;color:var(--dim);font-size:13px;pointer-events:none;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px}
+footer{position:fixed;left:0;right:0;bottom:0;padding:10px 16px 14px;color:var(--dim);font-size:13px;pointer-events:none;display:flex;justify-content:flex-end}
 #edit{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:min(760px,calc(100% - 32px));padding:8px 8px 8px 16px;background:#1d1d20;border:1.5px solid #3a3a40;border-radius:12px;font-weight:700;font-size:15px}
 #edit[hidden]{display:none}
 #tidy{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:min(820px,calc(100% - 32px));padding:8px 8px 8px 16px;background:#1d1d20;border:1.5px solid #f2c14e;border-radius:12px;font-weight:700;font-size:15px;box-shadow:0 12px 40px #000a}
@@ -81,6 +81,13 @@ footer{position:fixed;left:0;right:0;bottom:0;padding:10px 16px 14px;color:var(-
 #ctx button:hover,#ctx button:focus-visible{background:#26262a;border-color:#3a3a40}
 #ctx .ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .lb.bare{display:none}
+.lb.away{display:none!important}
+.lb.nest::before{content:'';display:inline-block;width:.85em;height:.85em;margin-right:.4em;vertical-align:-.08em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linejoin='round'%3E%3Cpath d='M12 3l9 4.5-9 4.5-9-4.5z'/%3E%3Cpath d='M3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linejoin='round'%3E%3Cpath d='M12 3l9 4.5-9 4.5-9-4.5z'/%3E%3Cpath d='M3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5'/%3E%3C/svg%3E") center/contain no-repeat}
+#crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:10px;pointer-events:auto;font-size:14px}
+#crumbs[hidden]{display:none}
+#crumbs button{min-height:44px;padding:0 12px;font-size:14px}
+#crumbs .sep{color:var(--dim);padding:0 2px}
+#crumbs .cur{font-weight:800;padding:0 8px}
 .lb.bare.locked{display:block}
 .lb.bare.locked::after{margin-left:0}
 .lb.locked::after{content:'';display:inline-block;width:.8em;height:.8em;margin-left:.4em;vertical-align:-.06em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z'/%3E%3C/svg%3E") center/contain no-repeat}
@@ -100,6 +107,22 @@ footer{position:fixed;left:0;right:0;bottom:0;padding:10px 16px 14px;color:var(-
 #infoDl{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;margin:0;font-size:14px;align-items:center}
 #infoDl dt{color:var(--dim)}
 #infoDl dd{margin:0}
+#infoConn{margin:16px 0 0;border-top:1px solid #2c2c31;padding-top:6px}
+#infoConn summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none;font-size:14px;font-weight:700;border-radius:8px;padding:0 6px}
+#infoConn summary::-webkit-details-marker{display:none}
+#infoConn summary::before{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s;flex:none;margin-right:2px}
+#infoConn[open] summary::before{transform:rotate(45deg)}
+#infoConn summary:hover{background:#202024}
+#infoConn summary:focus-visible{outline:2px solid #ff7f7f;outline-offset:2px}
+#infoConn .cn{margin-left:auto;color:var(--dim);font-weight:400}
+#infoIO{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;margin:6px 0 0;font-size:14px;align-items:center}
+#infoIO dt{color:var(--dim)}
+#infoIO dd{margin:0}
+.iact{display:flex;gap:8px;margin-top:16px;border-top:1px solid #2c2c31;padding-top:14px}
+.iact .ico,#ctx .ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.iact button{gap:8px;font-size:14px;padding:0 14px}
+button.danger{color:#ff8f8f}
+button.danger:hover,button.danger:focus-visible{background:#3a1d1f;border-color:#6b2f33}
 .links{display:flex;flex-wrap:wrap;gap:6px}
 .links button{font-size:14px;padding:0 10px}
 .step{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -121,6 +144,7 @@ footer{position:fixed;left:0;right:0;bottom:0;padding:10px 16px 14px;color:var(-
     <h1>Orders pipeline</h1>
     <p>Webhook and CSV sources → staging → warehouse, with a dead-letter queue</p>
     <p id="autoTag" class="auto" role="status" hidden></p>
+    <div id="crumbs" role="navigation" aria-label="Floors" hidden></div>
   </div>
   <nav>
     <button id="bView" class="view" type="button" aria-pressed="false" title="Switch between isometric and top view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></svg><span>Top</span></button>
@@ -149,6 +173,8 @@ footer{position:fixed;left:0;right:0;bottom:0;padding:10px 16px 14px;color:var(-
   <p id="infoKind" class="kind"></p>
   <p id="infoDesc"></p>
   <dl id="infoDl"></dl>
+  <details id="infoConn"><summary><span>Connections</span><span id="infoConnN" class="cn"></span></summary><dl id="infoIO"></dl></details>
+  <div class="iact"><button id="infoOpen" type="button" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/></svg><span></span></button><button id="infoDel" type="button" class="danger"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Delete</button></div>
   <p id="infoMsg" class="note" role="status"></p>
 </aside>
 <div id="edit" hidden><span id="editTxt"></span><button id="bInfo" type="button" hidden>Details</button><button id="bAuto" type="button">Automatic route</button></div>
@@ -156,7 +182,6 @@ footer{position:fixed;left:0;right:0;bottom:0;padding:10px 16px 14px;color:var(-
 <div id="busy" hidden></div>
 <div id="tidy" hidden role="status"><span id="tidyTxt"></span><button id="tidyApply" type="button">Apply</button><button id="tidyDiscard" type="button">Discard</button><button id="tidyScratch" type="button">Try from scratch</button><button id="tidyClose" type="button">Close</button><button id="tidyCancel" type="button">Cancel</button></div>
 <footer>
-  <span>Drag a node to move it and its corners to resize it · double-click a node for its details · drag an arrow end to anchor it and its line to bend it · double-click releases a point · right-click adds objects and connections · Ctrl+Z undoes</span>
   <span id="stats"></span>
 </footer>
 <div id="err" hidden>The 3D scene could not start (WebGL or Three.js unavailable).</div>
@@ -165,8 +190,8 @@ footer{position:fixed;left:0;right:0;bottom:0;padding:10px 16px 14px;color:var(-
 <script>
 (function(){
 'use strict';
-const SPEC = {"meta":{"id":"orders-pipeline","lang":"en","title":"Orders pipeline","heading":"Orders pipeline","subtitle":"Webhook and CSV sources → staging → warehouse, with a dead-letter queue","description":"Editable isometric data-flow diagram of an orders pipeline: a Stripe webhook and a CSV export are ingested into staging tables, cleaned into warehouse tables and aggregated into a reporting mart; failed records go to a dead-letter queue.","storageKey":"isoflow-orders-pipeline"},"palette":{"neutral":"#e6e6e6","bronze":"#d0700f","silver":"#b59f95","gold":"#e58be8","quarantine":"#ff7f7f","staging":"#5aa9e6","warehouse":"#7bd389","mart":"#f2c14e","dlq":"#ff7f7f"},"bg":"#121212","nodes":[{"id":"hook","kind":"source","label":"Stripe webhook","name":"","tier":"neutral","hx":1,"hz":1,"x":3,"z":0,"description":"Stripe sends an event for every order and payment.","icon":"API"},{"id":"csv","kind":"source","label":"orders.csv","name":"","tier":"neutral","hx":1,"hz":1,"x":-4,"z":0,"description":"Nightly export of historical orders from the legacy shop.","icon":"CSV"},{"id":"ingest","kind":"process","label":"ingest","name":"","tier":"neutral","hx":1,"hz":1,"x":1,"z":-10,"description":"Receives the webhook events and the CSV file, validates their shape and lands them in staging."},{"id":"st_orders","kind":"database","label":"stg_orders","name":"","tier":"staging","hx":1,"hz":1,"x":2,"z":-20},{"id":"st_pay","kind":"database","label":"stg_payments","name":"","tier":"staging","hx":1,"hz":1,"x":-5,"z":-20},{"id":"clean","kind":"process","label":"clean & join","name":"","tier":"neutral","hx":1,"hz":1,"x":3,"z":-30,"description":"Deduplicates orders, joins them with their payments and normalises currencies."},{"id":"wh_orders","kind":"database","label":"fct_orders","name":"","tier":"warehouse","hx":1,"hz":1,"x":-6,"z":-40,"description":"One row per paid order, the warehouse's source of truth."},{"id":"agg","kind":"process","label":"aggregate","name":"","tier":"neutral","hx":1,"hz":1,"x":0,"z":-50,"description":"Builds daily revenue per product and country."},{"id":"mart","kind":"database","label":"mart_revenue","name":"","tier":"mart","hx":1,"hz":1,"x":0,"z":-60,"description":"Revenue tables read by the finance dashboards."},{"id":"dlq","kind":"database","label":"","name":"dead letters","tier":"dlq","hx":1,"hz":1,"x":5,"z":-40,"description":"Records that failed validation or joining, kept for replay."}],"edges":[{"a":"hook","b":"ingest","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"csv","b":"ingest","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ingest","b":"st_orders","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ingest","b":"st_pay","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ingest","b":"dlq","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"st_orders","b":"clean","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"st_pay","b":"clean","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"clean","b":"wh_orders","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"clean","b":"dlq","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"wh_orders","b":"agg","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"agg","b":"mart","tier":null,"sp":null,"tp":null,"wps":[]}],"zones":[{"label":"staging","tier":"staging","members":["st_orders","st_pay"],"pad":2},{"label":"warehouse","tier":"warehouse","members":["wh_orders"],"pad":2},{"label":"dead letters","tier":"dlq","members":["dlq"],"pad":3}]};
-const TXT = {"stageLabel":"Editable isometric data-flow diagram. Drag the background to pan, use the wheel to zoom, and drag nodes or arrows to edit them.","iso":"Isometric","top":"Top","viewToggle":"Switch between isometric and top view","reset":"Reset view","undo":"Undo","original":"Original layout","layouts":"Layouts","layoutsTitle":"Saved layouts","close":"Close","layoutName":"Layout name","save":"Save","whereLocal":"Saved in this browser.","whereAccount":"Saved to your account; only you can see them.","whereFallback":"Your account is not available right now: saving in this browser.","download":"Download .json","copy":"Copy JSON","import":"Import .json","autoRoute":"Automatic route","footer":"Drag a node to move it and its corners to resize it · double-click a node for its details · drag an arrow end to anchor it and its line to bend it · double-click releases a point · right-click adds objects and connections · Ctrl+Z undoes","error":"The 3D scene could not start (WebGL or Three.js unavailable).","routes":"routes","bridges":"bridges","relaxed":"without a free lane","unrouted":"unrouted","nodeHint":"arrow keys move it (Shift: ×3) · drag a corner to resize","empty":"No saved layouts yet.","load":"Load","del":"Delete","sure":"Sure?","loaded":"Loaded: ","deleted":"Deleted: ","delFail":"Could not delete","nameNeeded":"Type a name for the layout.","saved":"Saved: ","updated":"Updated: ","quota":"No room for more layouts: delete one.","saveFail":"Could not save","localFail":"Could not save in this browser.","noClip":"This browser cannot copy.","copied":"JSON copied to the clipboard.","copyFail":"Could not copy.","fileSaved":"File saved.","dlCancel":"Download cancelled.","dlRate":"Wait a moment and try again.","dlUnavail":"Files cannot be downloaded here; use “Copy JSON”.","badFile":"This file is not a layout of this diagram.","imported":"Imported: {name} (save it to keep it).","readFail":"Could not read the JSON file.","loading":"Loading layouts…","slow":"Your layouts cannot be read yet.","defaultName":"layout","menu":"Menu","details":"Details","kind_source":"Source","kind_process":"Process","kind_database":"Database","ctxAdd":"Add object","ctxLink":"New connection","ctxLabel":"Actions","linkHint":"Release or click on another object to connect it · Esc cancels","linkExists":"That connection already exists.","noSpace":"No free space nearby for a new object.","noDesc":"No description.","tier":"Tier","icon":"Icon","size":"Size","width":"width","depth":"depth","diameter":"diameter","wider":"Wider","narrower":"Narrower","deeper":"Deeper","shallower":"Shallower","bigger":"Bigger","smaller":"Smaller","noRoom":"No room for that size: move neighbouring nodes away.","inputs":"Inputs","outputs":"Outputs","zone":"Zone","position":"Position","setDefault":"Set as default","isDefault":"Default (saves automatically); press to unset","defaultTag":"default","defaultHelp":"Mark a layout with ★ to open it when the page loads and save every change to it automatically.","defaultSet":"Default: {name}. Changes will save automatically.","defaultOff":"No default layout now.","autoOn":"Auto-saving to “{name}”","autoSaving":"saving…","autoSaved":"saved {time}","autoFail":"could not save","autoPaused":"Auto-save paused: load “{name}” to resume","tidy":"Tidy up","tidyWorking":"Looking for a cleaner arrangement…","tidyTried":"({n} tried)","tidyNone":"No cleaner arrangement than this one was found.","tidyResult":"Proposal: crossings {b0} → {b1} · bends {t0} → {t1} · {n} boxes moved","apply":"Apply","discard":"Discard","scratch":"Try from scratch","cancel":"Cancel","lock":"Lock position","locked":"Position locked","lockHelp":"“Tidy up” does not move boxes whose position is locked."};
+const SPEC = {"meta":{"id":"orders-pipeline","lang":"en","title":"Orders pipeline","heading":"Orders pipeline","subtitle":"Webhook and CSV sources → staging → warehouse, with a dead-letter queue","description":"Editable isometric data-flow diagram of an orders pipeline: a Stripe webhook and a CSV export are ingested into staging tables, cleaned into warehouse tables and aggregated into a reporting mart; failed records go to a dead-letter queue. The ingest and clean steps expand to show their sub-steps.","storageKey":"isoflow-orders-pipeline"},"palette":{"neutral":"#e6e6e6","bronze":"#d0700f","silver":"#b59f95","gold":"#e58be8","quarantine":"#ff7f7f","staging":"#5aa9e6","warehouse":"#7bd389","mart":"#f2c14e","dlq":"#ff7f7f"},"bg":"#121212","nodes":[{"id":"hook","kind":"source","label":"Stripe webhook","name":"","tier":"neutral","hx":1,"hz":1,"x":3,"z":0,"description":"Stripe calls this endpoint for every order and payment event (order.created, payment_intent.succeeded, charge.refunded…). Each event carries its own id, so the same event can safely arrive twice.\n\nEvents arrive within seconds of happening, which makes this the fresh source; anything older than the last nightly CSV comes from the export instead.","icon":"API"},{"id":"csv","kind":"source","label":"orders.csv","name":"","tier":"neutral","hx":1,"hz":1,"x":-4,"z":0,"description":"Nightly export of historical orders from the legacy shop, written at 02:00 as a single comma-separated file with one row per order line.\n\nIt covers everything before the switch to Stripe and is the only place where old refunds and manual adjustments live. The file is replaced, not appended, so each run reads it whole.","icon":"CSV"},{"id":"ingest","kind":"process","label":"ingest","name":"","tier":"neutral","hx":1,"hz":1,"x":1,"z":-10,"description":"Receives the webhook events and the nightly CSV, checks that each record has the fields and types the staging tables expect, and lands it unchanged in staging: orders go to stg_orders, payments to stg_payments.\n\nNothing is transformed here, so staging stays a faithful copy of what the sources sent. Records that fail the shape check (missing ids, unparseable amounts, unknown event types) go to the dead-letter queue with the reason attached."},{"id":"st_orders","kind":"database","label":"stg_orders","name":"","tier":"staging","hx":1,"hz":1,"x":2,"z":-20,"description":"Raw orders exactly as they arrived, one row per webhook event or CSV line, with the source and the arrival time added. Duplicates are expected here and are removed in the next step."},{"id":"st_pay","kind":"database","label":"stg_payments","name":"","tier":"staging","hx":1,"hz":1,"x":-5,"z":-20,"description":"Raw payment events (charges, refunds and disputes) as Stripe sent them, with amounts still in their original currency. Kept for 90 days so any day can be reprocessed."},{"id":"clean","kind":"process","label":"clean & join","name":"","tier":"neutral","hx":1,"hz":1,"x":3,"z":-30,"description":"Deduplicates orders by their source id, keeping the latest version of each, and joins every order with its payments to work out what was actually paid and refunded.\n\nAmounts are converted to euros with the exchange rate of the payment day. Orders that cannot be matched with a payment after 48 hours, or whose totals don't add up, go to the dead-letter queue instead of the warehouse."},{"id":"wh_orders","kind":"database","label":"fct_orders","name":"","tier":"warehouse","hx":1,"hz":1,"x":-6,"z":-40,"description":"One row per paid order: customer, products, country, amount in euros and refund status. This is the warehouse's source of truth for orders; every report and dashboard reads from it or from tables built on it."},{"id":"agg","kind":"process","label":"aggregate","name":"","tier":"neutral","hx":1,"hz":1,"x":0,"z":-50,"description":"Runs after each load and rebuilds daily revenue per product and country from fct_orders: gross sales, refunds and net revenue. Days that received late payments or refunds are recomputed, so past figures can change for a few days."},{"id":"mart","kind":"database","label":"mart_revenue","name":"","tier":"mart","hx":1,"hz":1,"x":0,"z":-60,"description":"Small, pre-aggregated revenue tables read by the finance dashboards and the monthly close. Shaped for fast reads: one row per day, product and country, already in euros."},{"id":"dlq","kind":"database","label":"","name":"dead letters","tier":"dlq","hx":1,"hz":1,"x":5,"z":-40,"description":"Records that failed validation in ingest or could not be joined in clean, each stored with the step that rejected it, the reason and the original payload.\n\nSomeone reviews it daily; once the cause is fixed, the records are replayed through ingest and continue down the pipeline as if they had just arrived."},{"id":"ing_hook","kind":"process","label":"receive events","name":"","tier":"neutral","hx":1,"hz":1,"x":3,"z":10,"description":"An HTTPS endpoint that answers Stripe within a few hundred milliseconds and queues each event before doing anything else, so a slow step never makes Stripe retry.\n\nThe Stripe signature is checked here; events with a bad signature are dropped and logged.","parent":"ingest"},{"id":"ing_csv","kind":"process","label":"read file","name":"","tier":"neutral","hx":1,"hz":1,"x":-4,"z":10,"description":"Picks up orders.csv when the nightly export lands and splits it into one record per order line, keeping the line number so a rejected row can be traced back to the file.","parent":"ingest"},{"id":"ing_val","kind":"process","label":"validate shape","name":"","tier":"neutral","hx":1,"hz":1,"x":1,"z":0,"description":"Checks every record against the staging schema: required ids present, amounts parseable, known event types.\n\nValid records continue to staging; the rest go to the dead-letter queue with the rule they broke.","parent":"ingest"},{"id":"ing_land","kind":"process","label":"land in staging","name":"","tier":"neutral","hx":1,"hz":1,"x":0,"z":-10,"description":"Writes valid records unchanged into stg_orders or stg_payments, adding the source and the arrival time. Writes are idempotent on the source id, so a replay never creates duplicates.","parent":"ingest"},{"id":"cl_dedup","kind":"process","label":"deduplicate","name":"","tier":"neutral","hx":1,"hz":1,"x":3,"z":10,"description":"Keeps the latest version of each order by its source id, so an order updated three times appears once with its final state.","parent":"clean"},{"id":"cl_join","kind":"process","label":"join payments","name":"","tier":"neutral","hx":1,"hz":1,"x":1,"z":0,"description":"Matches each order with its charges, refunds and disputes to work out what was actually paid. Open it to see how unmatched orders wait for their payment.","parent":"clean"},{"id":"cl_fx","kind":"process","label":"convert to EUR","name":"","tier":"neutral","hx":1,"hz":1,"x":0,"z":-10,"description":"Converts every amount to euros with the exchange rate of the payment day, so revenue from different countries can be added up.","parent":"clean"},{"id":"cl_rates","kind":"database","label":"fx_rates","name":"","tier":"warehouse","hx":1,"hz":1,"x":-4,"z":10,"description":"Daily exchange rates, loaded every morning from the central bank's reference feed.","parent":"clean"},{"id":"j_match","kind":"process","label":"match by order id","name":"","tier":"neutral","hx":1,"hz":1,"x":-1,"z":10,"description":"Looks for the payments of each order using the order id that Stripe copies into the payment metadata.","parent":"cl_join"},{"id":"j_hold","kind":"database","label":"pending matches","name":"","tier":"staging","hx":1,"hz":1,"x":1,"z":0,"description":"Orders whose payment hasn't arrived yet. They wait here for up to 48 hours; after that they go to the dead-letter queue.","parent":"cl_join"},{"id":"j_emit","kind":"process","label":"emit joined","name":"","tier":"neutral","hx":1,"hz":1,"x":1,"z":-10,"description":"Passes on each order together with its payments and its refund status, ready for currency conversion.","parent":"cl_join"}],"edges":[{"a":"hook","b":"ingest","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"csv","b":"ingest","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ingest","b":"st_orders","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ingest","b":"st_pay","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ingest","b":"dlq","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"st_orders","b":"clean","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"st_pay","b":"clean","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"clean","b":"wh_orders","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"clean","b":"dlq","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"wh_orders","b":"agg","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"agg","b":"mart","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ing_hook","b":"ing_val","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ing_csv","b":"ing_val","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"ing_val","b":"ing_land","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"cl_dedup","b":"cl_join","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"cl_join","b":"cl_fx","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"cl_rates","b":"cl_fx","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"j_match","b":"j_emit","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"j_match","b":"j_hold","tier":null,"sp":null,"tp":null,"wps":[]},{"a":"j_hold","b":"j_emit","tier":null,"sp":null,"tp":null,"wps":[]}],"zones":[{"label":"staging","tier":"staging","members":["st_orders","st_pay"],"pad":2},{"label":"warehouse","tier":"warehouse","members":["wh_orders"],"pad":2},{"label":"dead letters","tier":"dlq","members":["dlq"],"pad":3}]};
+const TXT = {"stageLabel":"Editable isometric data-flow diagram. Drag the background to pan, use the wheel to zoom, and drag nodes or arrows to edit them.","iso":"Isometric","top":"Top","viewToggle":"Switch between isometric and top view","reset":"Reset view","undo":"Undo","original":"Original layout","layouts":"Layouts","layoutsTitle":"Saved layouts","close":"Close","layoutName":"Layout name","save":"Save","whereLocal":"Saved in this browser.","whereAccount":"Saved to your account; only you can see them.","whereFallback":"Your account is not available right now: saving in this browser.","download":"Download .json","copy":"Copy JSON","import":"Import .json","autoRoute":"Automatic route","error":"The 3D scene could not start (WebGL or Three.js unavailable).","routes":"routes","bridges":"bridges","relaxed":"without a free lane","unrouted":"unrouted","nodeHint":"arrow keys move it (Shift: ×3) · drag a corner to resize · Delete removes it","empty":"No saved layouts yet.","load":"Load","del":"Delete","sure":"Sure?","loaded":"Loaded: ","deleted":"Deleted: ","delFail":"Could not delete","nameNeeded":"Type a name for the layout.","saved":"Saved: ","updated":"Updated: ","quota":"No room for more layouts: delete one.","saveFail":"Could not save","localFail":"Could not save in this browser.","noClip":"This browser cannot copy.","copied":"JSON copied to the clipboard.","copyFail":"Could not copy.","fileSaved":"File saved.","dlCancel":"Download cancelled.","dlRate":"Wait a moment and try again.","dlUnavail":"Files cannot be downloaded here; use “Copy JSON”.","badFile":"This file is not a layout of this diagram.","imported":"Imported: {name} (save it to keep it).","readFail":"Could not read the JSON file.","loading":"Loading layouts…","slow":"Your layouts cannot be read yet.","defaultName":"layout","menu":"Menu","details":"Details","kind_source":"Source","kind_process":"Process","kind_database":"Database","ctxAdd":"Add object","ctxLink":"New connection","ctxLabel":"Actions","linkHint":"Release or click on another object to connect it · Esc cancels","linkExists":"That connection already exists.","noSpace":"No free space nearby for a new object.","ctxDelete":"Delete","ctxDeleteEdge":"Delete connection","removed":"Deleted: {name} · Ctrl+Z brings it back","expand":"Expand","collapse":"Collapse","ground":"Ground","floorsNav":"Floors","backTo":"Back to “{name}”","level":"Level","inside":"Inside “{name}” · Q goes back down","pickUp":"Select a process and press E to go up into its floor.","atGround":"You are already on the ground floor.","noDesc":"No description.","tier":"Tier","icon":"Icon","connections":"Connections","inputs":"Inputs","outputs":"Outputs","zone":"Zone","position":"Position","setDefault":"Set as default","isDefault":"Default (saves automatically); press to unset","defaultTag":"default","defaultHelp":"Mark a layout with ★ to open it when the page loads and save every change to it automatically.","defaultSet":"Default: {name}. Changes will save automatically.","defaultOff":"No default layout now.","autoOn":"Auto-saving to “{name}”","autoSaving":"saving…","autoSaved":"saved {time}","autoFail":"could not save","autoPaused":"Auto-save paused: load “{name}” to resume","tidy":"Tidy up","tidyWorking":"Looking for a cleaner arrangement…","tidyTried":"({n} tried)","tidyNone":"No cleaner arrangement than this one was found.","tidyResult":"Proposal: crossings {b0} → {b1} · bends {t0} → {t1} · {n} boxes moved","apply":"Apply","discard":"Discard","scratch":"Try from scratch","cancel":"Cancel","lock":"Lock position","locked":"Position locked","lockHelp":"“Tidy up” does not move boxes whose position is locked."};
 const Model = (() => {
 // Modelo compartido por la CLI (Node) y el visor (navegador).
 // Debe seguir siendo puro: sin imports, sin DOM, sin THREE. La build lo inyecta en el HTML.
@@ -258,7 +283,20 @@ function okPin(n, p) {
   return p === null || (!!p && [0, 1, 2, 3].includes(p.s) && isGridInt(p.o) && Math.abs(p.o) <= ((p.s & 1) ? n.hx : n.hz));
 }
 
-return { BG, DEFAULT_PALETTE, KINDS, SIDES, SIDE_NAMES, visualHalf, MAX_HALF, sizeNode, okSize, prepareNode, nameOf, edgeTier, zoneBox, ZONE_LABEL_H, zoneLabelBox, zoneLabelBoxes, freshEdges, isGridInt, okPin };
+// Plantas: un nodo con parent vive dentro de ese proceso, en coordenadas relativas a su centro; sin parent, en el suelo
+// (''). Las flechas y las zonas van dentro de una planta. Devuelve [{f, nodes, edges, zones}], el suelo primero; las
+// listas son los mismos objetos que se reciben (mutar un nodo de una planta muta el de entrada).
+const floorKey = n => n.parent || '';
+function splitFloors(nodes, edges, zones = []) {
+  const byId = {}, map = new Map([['', { f: '', nodes: [], edges: [], zones: [] }]]);
+  const get = f => { if (!map.has(f)) map.set(f, { f, nodes: [], edges: [], zones: [] }); return map.get(f); };
+  for (const n of nodes) { byId[n.id] = n; get(floorKey(n)).nodes.push(n); }
+  for (const e of edges) get(floorKey(byId[e.a])).edges.push(e);
+  for (const z of zones) get(floorKey(byId[z.members[0]])).zones.push(z);
+  return [...map.values()].filter(F => F.nodes.length);
+}
+
+return { BG, DEFAULT_PALETTE, KINDS, SIDES, SIDE_NAMES, visualHalf, MAX_HALF, sizeNode, okSize, prepareNode, nameOf, edgeTier, zoneBox, ZONE_LABEL_H, zoneLabelBox, zoneLabelBoxes, freshEdges, isGridInt, okPin, floorKey, splitFloors };
 })();
 const Router = (() => {
 // Enrutado ortogonal compartido por la CLI (check) y el visor. Puro: sin imports ni DOM.
@@ -737,9 +775,22 @@ const T = THREE;
 const COL = { bg: new T.Color(SPEC.bg).getHex() };
 for (const k in SPEC.palette) COL[k] = new T.Color(SPEC.palette[k]).getHex();
 const MAJOR = 3;                       // una línea marcada cada 3 celdas; Mayús+flecha mueve 3 celdas
-const NODES = SPEC.nodes.map(n => Model.prepareNode({ ...n }));
+/* ---------- plantas ----------
+   Cada nodo vive en una planta: la del suelo ('') o la de dentro de un proceso (su id). n.f dice cuál, y x/z son
+   coordenadas locales de esa planta (las de dentro de un proceso, relativas a su centro). Las flechas unen nodos de una
+   misma planta y las zonas agrupan nodos de una misma planta. NODES y edges tienen todo; cada planta se enruta y se
+   dibuja por separado (03-routes.js) y solo se edita la planta activa (activeFloor). */
+const NODES = SPEC.nodes.map(n => Object.assign(Model.prepareNode({ ...n }), { f: n.parent || '' }));
 const byId = {}; for (const n of NODES) byId[n.id] = n;
-const ZONES = SPEC.zones.map(z => ({ ...z }));
+// procesos abiertos, del suelo hacia arriba; la planta activa es la del último ('' si no hay ninguno abierto)
+const openChain = [];
+let activeFloor = '';
+const onFloor = (f = activeFloor) => NODES.filter(n => n.f === f);
+const edgesOn = (f = activeFloor) => edges.filter(e => byId[e.a] && byId[e.a].f === f);
+// la planta de una zona es la de sus nodos
+const ZONES = SPEC.zones.map(z => ({ ...z, f: byId[z.members[0]].f }));
+// zonas de la planta f que aún tienen algún nodo, con solo esos nodos (live y box los pone buildZones en 02-scene.js)
+const liveZones = (f = activeFloor) => ZONES.filter(z => z.f === f && z.box).map(z => ({ label: z.label, members: z.live, pad: z.pad }));
 const nameOf = Model.nameOf;
 // una arista: origen, destino, anclajes fijados (lado + desplazamiento) y puntos de paso
 let edges = Model.freshEdges(SPEC.edges);
@@ -748,34 +799,59 @@ const KEY = SPEC.meta.storageKey + '-layout-v1';
 /* objetos añadidos en el visor (menú contextual): viven en el diseño, no en la especificación. Cada uno lleva added: true.
    Al quitarlos se apuntan en retired para que rebuild() retire su malla y su etiqueta (al arrancar aún no hay escena). */
 const SPEC_IDS = new Set(NODES.map(n => n.id)), ADD_KINDS = ['source', 'process', 'database'];
+/* los nodos de la especificación también se pueden borrar en el visor: el diseño apunta sus ids en del y Deshacer (o
+   «Diseño original») los devuelve. SPEC_NODES guarda los objetos para recuperarlos tal cual, en su orden original. */
+const SPEC_NODES = [...NODES], specOrder = new Map(SPEC_NODES.map((n, i) => [n.id, i]));
 let retired = [];
 function makeAdded(d, x, z) {
-  const n = Model.prepareNode({ id: d.id, kind: d.kind, label: d.label, tier: d.tier || 'neutral', hx: 1, hz: 1, x, z, added: true });
+  const n = Model.prepareNode({ id: d.id, kind: d.kind, label: d.label, tier: d.tier || 'neutral', hx: 1, hz: 1, x, z, added: true, f: d.p || '' });
   if (n.kind === 'source') n.icon = d.icon || 'DATA';
   NODES.push(n); byId[n.id] = n; return n;
 }
-function dropAdded(n) {
+// quita un nodo (añadido o de la especificación), sus flechas y todo lo que haya dentro de él
+function removeNode(n) {
   const k = NODES.indexOf(n); if (k < 0) return;
-  NODES.splice(k, 1); delete byId[n.id]; retired.push(n);
+  for (const c of NODES.filter(c => c.f === n.id)) removeNode(c);
+  NODES.splice(NODES.indexOf(n), 1); delete byId[n.id]; retired.push(n);
   edges = edges.filter(e => e.a !== n.id && e.b !== n.id);
 }
+// quita los nodos cuya planta ya no existe (su proceso se borró): un diseño mal formado no deja nodos sueltos
+function pruneOrphans() { for (let again = true; again;) { again = false; for (const n of NODES) if (n.f && !byId[n.f]) { removeNode(n); again = true; break; } } }
+// devuelve un nodo borrado de la especificación, con su posición, tamaño y candado originales (el diseño los corrige después)
+function restoreSpec(n) {
+  if (byId[n.id]) return;
+  n.x = n.x0; n.z = n.z0; n.lock = n.lock0; Model.sizeNode(n, n.hx0, n.hz0);
+  const r = retired.indexOf(n); if (r >= 0) retired.splice(r, 1);   // aún no se había retirado su malla: se queda
+  byId[n.id] = n; NODES.push(n);
+  // el orden de NODES decide el orden de enrutado: los de la especificación en su sitio, los añadidos detrás
+  const ord = m => specOrder.has(m.id) ? specOrder.get(m.id) : 1e9; NODES.sort((a, b) => ord(a) - ord(b));
+}
 const okAdd = d => d && typeof d.id === 'string' && /^[\w-]{1,40}$/.test(d.id) && !SPEC_IDS.has(d.id) && ADD_KINDS.includes(d.kind)
-  && typeof d.label === 'string' && d.label.length <= 60 && (d.tier == null || d.tier in COL) && (d.icon == null || (typeof d.icon === 'string' && d.icon.length <= 6));
+  && typeof d.label === 'string' && d.label.length <= 60 && (d.tier == null || d.tier in COL) && (d.icon == null || (typeof d.icon === 'string' && d.icon.length <= 6))
+  && (d.p == null || typeof d.p === 'string');
 // n: id → [x, z, hx, hz, bloqueado] (tamaño y bloqueo son opcionales al leer: los diseños antiguos no los guardaban)
-// add: objetos añadidos [{id, kind, label, tier, icon}] (su posición va en n)
+// add: objetos añadidos [{id, kind, label, tier, icon, p}] (su posición va en n; p: el proceso en el que está, si no está
+// en el suelo) · del: ids de la especificación borrados en el visor
 const layout = () => ({ n: Object.fromEntries(NODES.map(n => [n.id, [n.x, n.z, n.hx, n.hz, n.lock ? 1 : 0]])), e: edges.map(e => ({ a: e.a, b: e.b, sp: e.sp, tp: e.tp, w: e.wps })),
-  add: NODES.filter(n => n.added).map(n => { const d = { id: n.id, kind: n.kind, label: n.label, tier: n.tier }; if (n.icon) d.icon = n.icon; return d; }) });
+  add: NODES.filter(n => n.added).map(n => { const d = { id: n.id, kind: n.kind, label: n.label, tier: n.tier }; if (n.icon) d.icon = n.icon; if (n.f) d.p = n.f; return d; }),
+  del: SPEC_NODES.filter(n => byId[n.id] !== n).map(n => n.id) });
 const snap = () => JSON.stringify(layout());
 const isInt = Model.isGridInt;
 function applyLayout(L) {
   if (!L || typeof L !== 'object') return;
+  // los nodos de la especificación son todos menos los que el diseño da por borrados (un diseño sin del no borra ninguno)
+  const del = new Set(Array.isArray(L.del) ? L.del : []);
+  for (const n of SPEC_NODES) if (del.has(n.id)) removeNode(n); else restoreSpec(n);
+  pruneOrphans();
   // los objetos añadidos son los que diga el diseño: sobran los que no estén, y se crean los que falten
   const want = (Array.isArray(L.add) ? L.add : []).filter(okAdd), wantIds = new Set(want.map(d => d.id));
-  for (const n of NODES.filter(n => n.added && !wantIds.has(n.id))) dropAdded(n);
+  for (const n of NODES.filter(n => n.added && !wantIds.has(n.id))) removeNode(n);
   for (const d of want) {
     const p = L.n && L.n[d.id]; if (!Array.isArray(p) || !isInt(p[0]) || !isInt(p[1])) continue;
-    const n = byId[d.id];
-    if (n && (n.kind !== d.kind || n.tier !== (d.tier || 'neutral'))) dropAdded(n);   // otro tipo u otro color: se rehace la malla
+    const n = byId[d.id], par = d.p && byId[d.p];
+    if (d.p && (!par || par.kind !== 'process')) { if (n) removeNode(n); continue; }   // su proceso ya no está: él tampoco
+    // otro tipo, otro color u otra planta: se rehace
+    if (n && (n.kind !== d.kind || n.tier !== (d.tier || 'neutral') || n.f !== (d.p || ''))) removeNode(n);
     if (!byId[d.id]) makeAdded(d, p[0], p[1]); else { byId[d.id].label = d.label; if (d.icon) byId[d.id].icon = d.icon; }
   }
   if (L.n) for (const id in L.n) {
@@ -787,13 +863,18 @@ function applyLayout(L) {
   if (Array.isArray(L.e)) {
     const out = [];
     for (const e of L.e) {
-      if (!e || !byId[e.a] || !byId[e.b] || e.a === e.b) continue;
+      if (!e || !byId[e.a] || !byId[e.b] || e.a === e.b || byId[e.a].f !== byId[e.b].f) continue;   // una flecha no cambia de planta
       const sp = e.sp ?? null, tp = e.tp ?? null; if (!Model.okPin(byId[e.a], sp) || !Model.okPin(byId[e.b], tp)) continue;
       const w = Array.isArray(e.w) ? e.w.filter(p => Array.isArray(p) && isInt(p[0]) && isInt(p[1])).map(p => [p[0], p[1]]) : [];
       const orig = SPEC.edges.find(s => s.a === e.a && s.b === e.b);
       out.push({ a: e.a, b: e.b, tier: orig ? orig.tier : null, sp: sp && { s: sp.s, o: sp.o }, tp: tp && { s: tp.s, o: tp.o }, wps: w });
     }
-    if (out.length) edges = out;
+    // flechas de la especificación que el diseño no pudo conocer (une nodos que no existían cuando se guardó, p. ej. los
+    // de dentro de un proceso añadidos después): se conservan; las borradas a mano unen nodos que el diseño sí conoce
+    const known = L.n && typeof L.n === 'object' ? L.n : {};
+    for (const s of Model.freshEdges(SPEC.edges)) if (byId[s.a] && byId[s.b] && !(s.a in known && s.b in known) && !out.some(e => e.a === s.a && e.b === s.b)) out.push(s);
+    // un diseño sin flechas es válido (se borraron todas); si traía flechas y no sirve ninguna, se quedan las que había
+    if (out.length || !L.e.length) edges = out;
   }
 }
 // estado de trabajo en el navegador y, si hay un diseño predeterminado abierto, autoguardado en él (06-layouts.js)
@@ -809,6 +890,7 @@ const stage = document.getElementById('stage'), labelsEl = document.getElementBy
 let renderer;
 try { renderer = new T.WebGLRenderer({ antialias: true }); } catch (e) { fail(); return; }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.localClippingEnabled = true;   // la máscara que destapa los nodos de una planta mientras sube la cuadrícula (04b-floors.js)
 stage.appendChild(renderer.domElement);
 const scene = new T.Scene(); scene.background = new T.Color(COL.bg);
 const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000);
@@ -816,19 +898,30 @@ scene.add(new T.AmbientLight(0xffffff, .5));
 const sun = new T.DirectionalLight(0xffffff, .75); sun.position.set(.55, 1, .2); scene.add(sun);
 let dirty = true;
 
-/* cuadrícula de fondo, tenue y amplia para poder mover cosas lejos */
-{
-  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-  for (const n of NODES) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); z0 = Math.min(z0, n.z); z1 = Math.max(z1, n.z); }
-  x0 = Math.floor((x0 - 45) / 3) * 3; z0 = Math.floor((z0 - 45) / 3) * 3; x1 = Math.ceil((x1 + 45) / 3) * 3; z1 = Math.ceil((z1 + 45) / 3) * 3;
-  const a = [], b = [];
-  for (let x = x0; x <= x1; x++) (x % MAJOR === 0 ? b : a).push(x, 0, z0, x, 0, z1);
-  for (let z = z0; z <= z1; z++) (z % MAJOR === 0 ? b : a).push(x0, 0, z, x1, 0, z);
-  const bg = new T.Color(COL.bg);
-  for (const [arr, k] of [[a, .018], [b, .04]]) {
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(arr, 3));
-    scene.add(new T.LineSegments(g, new T.LineBasicMaterial({ color: bg.clone().lerp(new T.Color(0xffffff), k) })));
+/* plantas en la escena: cada una es un grupo con sus nodos, sus zonas y sus rutas, en coordenadas locales. El grupo del
+   suelo está en el origen; el de un proceso, una planta (FLOOR_H) por encima de él (floorOrigin), y no se mueve de ahí.
+   Solo se ven el suelo y las plantas abiertas. La cuadrícula es una sola para todas y sube y baja (04b-floors.js).
+   F.clip es la máscara de la planta: de sus nodos solo se dibuja lo que queda por debajo. */
+const FLOOR_H = 4, ZERO = new T.Vector3();
+const FLOORS = new Map();
+function floorOf(f) {
+  let F = FLOORS.get(f);
+  if (!F) {
+    F = { f, grp: new T.Group(), zoneGrp: new T.Group(), routeGrp: new T.Group(), routes: [], key: '', mats: [], stat: { bridges: 0, relaxed: 0, tight: 0, unrouted: 0 },
+      clip: new T.Plane(new T.Vector3(0, -1, 0), 1e9) };
+    F.grp.add(F.zoneGrp, F.routeGrp); scene.add(F.grp); FLOORS.set(f, F);
   }
+  return F;
+}
+const floorShown = f => f === '' || openChain.includes(f);
+// nivel de una planta abierta (0 el suelo, 1 la del primer proceso abierto…); decide el orden de dibujo de lo transparente.
+// Una planta que se está cerrando ya no está en openChain, pero conserva su nivel mientras se ve.
+const levelOf = f => { if (f === '') return 0; const k = openChain.indexOf(f), F = FLOORS.get(f); return k >= 0 ? k + 1 : F && F.t > 0 ? F.level || 0 : 0; };
+// origen en el mundo de la planta f (null si su proceso ya no existe)
+function floorOrigin(f) {
+  if (f === '') return ZERO;
+  const p = byId[f], o = p && floorOrigin(p.f);
+  return o ? new T.Vector3(o.x + p.x, o.y + FLOOR_H, o.z + p.z) : null;
 }
 
 function quadsMesh(pos, mat) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); return new T.Mesh(g, mat); }
@@ -848,21 +941,22 @@ function dashRect(P, [x0, z0, x1, z1], W, Y, DASH, GAP) {
   for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) dashLine(P, ax, az, bx, bz, W, Y, DASH, GAP);
 }
 
-/* zonas: se recalculan a partir de la posición de sus nodos */
-const zoneGroup = new T.Group(); scene.add(zoneGroup);
-let zoneBoxes = [];
+/* zonas: se recalculan a partir de la posición de sus nodos; cada una se dibuja en la planta de sus nodos */
 for (const z of ZONES) {
   z.dm = new T.MeshBasicMaterial({ color: COL[z.tier], transparent: true, opacity: z.tier === 'neutral' ? .45 : .8, side: T.DoubleSide, depthWrite: false });
   z.fm = new T.MeshBasicMaterial({ color: COL[z.tier], transparent: true, opacity: .035, depthWrite: false });
 }
 function buildZones() {
-  clearGroup(zoneGroup); zoneBoxes = [];
+  for (const F of FLOORS.values()) clearGroup(F.zoneGrp);
   for (const z of ZONES) {
-    const [x0, z0, x1, z1] = z.box = Model.zoneBox(z, byId); zoneBoxes.push(z.box);
-    const P = []; dashRect(P, z.box, .07, .012);
-    zoneGroup.add(quadsMesh(P, z.dm));
+    // la zona sigue a sus nodos vivos: los borrados salen de ella, y una zona sin ninguno no se dibuja
+    z.live = z.members.filter(id => byId[id]);
+    if (!z.live.length) { z.box = null; continue; }
+    const [x0, z0, x1, z1] = z.box = Model.zoneBox({ members: z.live, pad: z.pad }, byId), zg = floorOf(z.f).zoneGrp;
+    const P = [], lv = 10 * Math.max(0, levelOf(z.f)); dashRect(P, z.box, .07, .012);
+    const line = quadsMesh(P, z.dm); line.renderOrder = lv; zg.add(line);
     const f = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), z.fm);
-    f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, .006, (z0 + z1) / 2); zoneGroup.add(f);
+    f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, .006, (z0 + z1) / 2); f.renderOrder = lv; zg.add(f);
   }
   placeZoneLabels();
 }
@@ -871,7 +965,7 @@ const labelBasis = new T.Matrix4().makeBasis(new T.Vector3(0, 0, -1), new T.Vect
 function makeZoneLabels() {
   for (const z of ZONES) {
     if (!z.label) continue;
-    if (z.lab) { scene.remove(z.lab); z.lab.geometry.dispose(); z.lab.material.map.dispose(); z.lab.material.dispose(); }
+    if (z.lab) { z.lab.parent.remove(z.lab); z.lab.geometry.dispose(); z.lab.material.map.dispose(); z.lab.material.dispose(); }
     const c = document.createElement('canvas'), g = c.getContext('2d'), F = '800 120px Nunito, system-ui, sans-serif';
     g.font = F; const w = Math.ceil(g.measureText(z.label).width) + 64; c.width = w; c.height = 160;
     // fondo oscuro redondeado para que el nombre se lea sobre la cuadrícula, las flechas o los nodos
@@ -883,17 +977,16 @@ function makeZoneLabels() {
     const PH = 2, PW = PH * w / 160;
     const m = new T.Mesh(new T.PlaneGeometry(PW, PH), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
     m.quaternion.setFromRotationMatrix(labelBasis); m.userData.sz = [PW, PH];
-    z.lab = m; scene.add(m);
+    z.lab = m; floorOf(z.f).grp.add(m);
   }
   placeZoneLabels();
 }
 function placeZoneLabels() {
-  for (const z of ZONES) { if (!z.lab || !z.box) continue; const [PW, PH] = z.lab.userData.sz, [x0, , , z1] = z.box; z.lab.position.set(x0 - .05 - PH / 2, .015, z1 - .2 - PW / 2); }
+  for (const z of ZONES) { if (!z.lab) continue; z.lab.visible = !!z.box; z.lab.renderOrder = 10 * Math.max(0, levelOf(z.f)) + 1; if (!z.box) continue; const [PW, PH] = z.lab.userData.sz, [x0, , , z1] = z.box; z.lab.position.set(x0 - .05 - PH / 2, .015, z1 - .2 - PW / 2); }
   dirty = true;
 }
 
 /* nodos: procesos (caja gris con motor), bases de datos (cilindro con anillos) y fuentes (losa con icono) */
-const pick = [];
 const ENGINE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="none" stroke="#24272c" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"><path d="M14 24h6v-6h20l6 6h6v-4h6v24h-6v-4h-6l-8 8H22l-8-8z"/><path d="M6 26v16M6 34h8"/><path d="M26 12h12M32 12v6"/><path d="M34 24l-6 10h8l-5 9"/></g></svg>';
 function engineTex(nx, nz) {
   const c = document.createElement('canvas'); c.width = 256 * nx; c.height = 256 * nz;
@@ -911,33 +1004,36 @@ function drawSrcTop(o) {
   g.fillText(o.t, 128, 134); o.tex.needsUpdate = true; dirty = true;
 }
 const edgeLine = new T.LineBasicMaterial({ color: 0xe6e6e6 });
+// los materiales de un nodo de dentro de un proceso se cortan con la máscara de su planta
+const masked = (n, m) => { if (n.f) m.clippingPlanes = [floorOf(n.f).clip]; return m; };
+const edgeFor = n => { if (!n.f) return edgeLine; const F = floorOf(n.f); return F.edgeMat || (F.edgeMat = masked(n, new T.LineBasicMaterial({ color: 0xe6e6e6 }))); };
 // materiales de cada nodo: se crean una vez y se reutilizan al cambiar su tamaño
 function nodeMats(n) {
   if (n.mats) return n.mats;
-  if (n.kind === 'process') n.mats = { gray: new T.MeshLambertMaterial({ color: 0x8d929a }), top: null, topKey: '' };
+  if (n.kind === 'process') n.mats = { gray: masked(n, new T.MeshLambertMaterial({ color: 0x8d929a })), top: null, lid: null, topKey: '' };
   else if (n.kind === 'database') {
     const c = new T.Color(COL[n.tier]);
-    n.mats = { side: new T.MeshLambertMaterial({ color: c }), top: new T.MeshLambertMaterial({ color: c.clone().lerp(new T.Color(0xffffff), .35) }),
-      dark: new T.MeshBasicMaterial({ color: c.clone().multiplyScalar(.42) }), light: new T.MeshBasicMaterial({ color: c.clone().lerp(new T.Color(0xffffff), .6) }) };
+    const tc = c.clone().lerp(new T.Color(0xffffff), .35);
+    n.mats = { side: masked(n, new T.MeshLambertMaterial({ color: c })), top: masked(n, new T.MeshLambertMaterial({ color: tc })), lid: new T.MeshLambertMaterial({ color: tc }),
+      dark: masked(n, new T.MeshBasicMaterial({ color: c.clone().multiplyScalar(.42) })), light: masked(n, new T.MeshBasicMaterial({ color: c.clone().lerp(new T.Color(0xffffff), .6) })) };
   } else {
     const c = document.createElement('canvas'); c.width = c.height = 256; const tex = new T.CanvasTexture(c); tex.anisotropy = 8; tex.center.set(.5, .5);
     const o = { c, tex, t: n.icon }; srcTops.push(o); drawSrcTop(o);
-    n.mats = { side: new T.MeshLambertMaterial({ color: 0x2b2b31 }), top: new T.MeshBasicMaterial({ map: tex }) };
+    n.mats = { side: masked(n, new T.MeshLambertMaterial({ color: 0x2b2b31 })), top: masked(n, new T.MeshBasicMaterial({ map: tex })), lid: new T.MeshBasicMaterial({ map: tex }) };
   }
   return n.mats;
 }
 // (re)construye la malla de un nodo con su tamaño actual
 function buildNodeMesh(n) {
   const grp = n.grp, M = nodeMats(n);
-  if (n.pickMesh) { const k = pick.indexOf(n.pickMesh); if (k >= 0) pick.splice(k, 1); }
-  for (const c of [...grp.children]) { grp.remove(c); if (c.geometry) c.geometry.dispose(); }
+  for (const c of [...grp.children]) { grp.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   let m;
   if (n.kind === 'process') {
     const tx = Math.max(1, Math.round(n.hx / n.hz)), tz = Math.max(1, Math.round(n.hz / n.hx)), key = tx + 'x' + tz;
-    if (M.topKey !== key) { if (M.top) { M.top.map.dispose(); M.top.dispose(); } M.top = new T.MeshLambertMaterial({ map: engineTex(tx, tz) }); M.topKey = key; }
+    if (M.topKey !== key) { if (M.top) { M.top.map.dispose(); M.top.dispose(); M.lid.dispose(); } const tex = engineTex(tx, tz); M.top = masked(n, new T.MeshLambertMaterial({ map: tex })); M.lid = new T.MeshLambertMaterial({ map: tex }); M.topKey = key; }
     const geo = new T.BoxGeometry(n.vx * 2, n.ht, n.vz * 2);
     m = new T.Mesh(geo, [M.gray, M.gray, M.top, M.gray, M.gray, M.gray]);
-    const e = new T.LineSegments(new T.EdgesGeometry(geo), edgeLine); e.position.y = n.ht / 2; grp.add(e);
+    const e = new T.LineSegments(new T.EdgesGeometry(geo), edgeFor(n)); e.position.y = n.ht / 2; grp.add(e);
   } else if (n.kind === 'database') {
     m = new T.Mesh(new T.CylinderGeometry(n.r, n.r, n.ht, 56, 1), [M.side, M.top, M.side]);
     for (const [f, mat] of [[1 / 3, M.dark], [2 / 3, M.dark], [1, M.light], [0, M.dark]]) {
@@ -946,20 +1042,29 @@ function buildNodeMesh(n) {
   } else {
     const geo = new T.BoxGeometry(n.vx * 2, n.ht, n.vz * 2);
     m = new T.Mesh(geo, [M.side, M.side, M.top, M.side, M.side, M.side]);
-    const e = new T.LineSegments(new T.EdgesGeometry(geo), edgeLine); e.position.y = n.ht / 2; grp.add(e);
+    const e = new T.LineSegments(new T.EdgesGeometry(geo), edgeFor(n)); e.position.y = n.ht / 2; grp.add(e);
   }
-  m.position.y = n.ht / 2; grp.add(m); pick.push(m); n.pickMesh = m;
+  m.position.y = n.ht / 2; grp.add(m); n.pickMesh = m;   // la malla que se elige con el puntero (pickNode)
+  /* la tapa: un nodo de dentro de un proceso cortado por la máscara de su planta se vería hueco, así que una pieza plana
+     con la forma y el aspecto de su cara de arriba lo cierra a la altura del corte (flood, en 04b-floors.js). Todos los
+     nodos son cajas o cilindros, así que el corte siempre tiene la forma de la cara de arriba. La máscara no la corta. */
+  n.lid = null;
+  if (n.f) {
+    const lid = new T.Group(), face = new T.Mesh(n.kind === 'database' ? new T.CircleGeometry(n.r, 56) : new T.PlaneGeometry(n.vx * 2, n.vz * 2), M.lid);
+    face.rotation.x = -Math.PI / 2; lid.add(face);
+    if (n.kind !== 'database') lid.add(new T.LineLoop(new T.BufferGeometry().setFromPoints([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => new T.Vector3(x * n.vx, 0, z * n.vz))), edgeLine));
+    lid.visible = false; grp.add(lid); n.lid = lid;
+  }
   n.meshKey = n.hx + ',' + n.hz; dirty = true;
 }
 function mountNode(n) {
   const grp = new T.Group(); grp.userData.id = n.id;
-  scene.add(grp); n.grp = grp; buildNodeMesh(n);
+  floorOf(n.f).grp.add(grp); n.grp = grp; buildNodeMesh(n);
 }
 // retira de la escena un nodo quitado (objetos añadidos en el visor)
 function unmountNode(n) {
   if (!n.grp) return;
-  if (n.pickMesh) { const k = pick.indexOf(n.pickMesh); if (k >= 0) pick.splice(k, 1); }
-  clearGroup(n.grp); scene.remove(n.grp); n.grp = null; n.meshKey = '';
+  n.pickMesh = null; n.lid = null; n.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); }); n.grp.parent.remove(n.grp); n.grp = null; n.meshKey = '';
   if (n.mats) {
     const k = srcTops.findIndex(o => o.tex === (n.mats.top && n.mats.top.map)); if (k >= 0) srcTops.splice(k, 1);
     for (const m of Object.values(n.mats)) if (m && m.dispose) { if (m.map) m.map.dispose(); m.dispose(); }
@@ -971,15 +1076,29 @@ for (const n of NODES) mountNode(n);
 
 /* ===== runtime/03-routes.js ===== */
 /* ---------- rutas: cintas planas, giros a 90°, puentes, punta de flecha y destellos de flujo ---------- */
+// routes: las de todas las plantas (cada una guarda las suyas en floorOf(f).routes); los totales suman todas
 let routes = [], nBridges = 0, nRelax = 0, nTight = 0, nUnrouted = 0;
 // mientras se arrastra algo se enruta en una sola pasada (rápida); al soltar se hace el repaso completo,
 // que es el que da el mismo resultado que `isoflow check`
 let quickRoute = false;
+/* cada planta se enruta por separado y solo si ha cambiado algo en ella: sus nodos, sus flechas, sus zonas o la pasada
+   (rápida o completa). Si las flechas o los nodos son objetos nuevos (deshacer, cargar un diseño) también se rehace, para
+   que las rutas apunten a los objetos vivos. */
 function routeAll() {
-  const r = Router.routeAll(NODES, edges, { soft: Model.zoneLabelBoxes(ZONES, byId), passes: quickRoute ? 0 : undefined });
-  routes = r.routes; nBridges = r.nBridges; nRelax = r.nRelax; nTight = r.nTight; nUnrouted = r.unrouted.length;
+  const live = new Set(edges), present = new Set(NODES.map(n => n.f));
+  for (const F of FLOORS.values()) if (!present.has(F.f) && F.key) { F.routes = []; F.key = ''; F.stat = { bridges: 0, relaxed: 0, tight: 0, unrouted: 0 }; buildRoutes(F); }
+  for (const f of present) {
+    const F = floorOf(f), ns = onFloor(f), es = edgesOn(f), soft = Model.zoneLabelBoxes(liveZones(f), byId);
+    const key = (quickRoute ? 'q' : 'f') + JSON.stringify([ns.map(n => [n.id, n.x, n.z, n.hx, n.hz]), es.map(e => [e.a, e.b, e.sp, e.tp, e.wps]), soft]);
+    if (key === F.key && F.nEdges === es.length && F.routes.every(r => live.has(r.e) && byId[r.a.id] === r.a && byId[r.b.id] === r.b)) continue;
+    const r = Router.routeAll(ns, es, { soft, passes: quickRoute ? 0 : undefined });
+    F.routes = r.routes; F.key = key; F.nEdges = es.length;
+    F.stat = { bridges: r.nBridges, relaxed: r.nRelax, tight: r.nTight, unrouted: r.unrouted.length };
+    buildRoutes(F);
+  }
+  routes = []; nBridges = nRelax = nTight = nUnrouted = 0;
+  for (const F of FLOORS.values()) { routes.push(...F.routes); nBridges += F.stat.bridges; nRelax += F.stat.relaxed; nTight += F.stat.tight; nUnrouted += F.stat.unrouted; }
 }
-const routeGroup = new T.Group(); scene.add(routeGroup);
 const casingMat = new T.MeshBasicMaterial({ color: COL.bg, side: T.DoubleSide });
 const flowT = { value: 0 };
 const FLOW_VS = 'attribute float dist;varying float vD;void main(){vD=dist;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
@@ -988,12 +1107,13 @@ const FLOW_FS = 'uniform vec3 color;uniform float t;uniform float amp;varying fl
   + 'float lum=dot(color,vec3(0.299,0.587,0.114));float light=step(0.75,lum);'
   + 'vec3 tgt=mix(vec3(1.0),vec3(0.07,0.07,0.09),light);float s=mix(0.55,0.8,light);'
   + 'gl_FragColor=vec4(mix(color,tgt,s*p*amp),1.0);}';
-let oldMats = [];
 /* geometría de una cinta: media anchura, altura sobre el suelo, puente (alto y media longitud), punta de flecha (largo y
    medio ancho) y radio de un giro suelto; en un mazo, cada carril hacia fuera suma 1 al radio (arcos concéntricos) */
 const HW = .085, RY = .03, BH = .5, BL = .42, AL = .62, AW = .3, R0 = .5, R_NEST = 3;
-function buildRoutes() {
-  clearGroup(routeGroup); for (const m of oldMats) m.dispose(); oldMats = [];
+// dibuja las rutas de la planta F en su grupo (los mazos y los cruces se miran dentro de la planta)
+function buildRoutes(F) {
+  const routes = F.routes, routeGroup = F.routeGrp;
+  clearGroup(routeGroup); for (const m of F.mats) m.dispose(); F.mats = []; dirty = true;
   const key = (x, z) => x + ',' + z, unit = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / L, (b[1] - a[1]) / L, L]; };
   // esquinas de cada ruta (sin los puntos intermedios de los tramos rectos) y dónde gira cada una
   const crossAt = new Set(), cornerAt = new Map();
@@ -1078,7 +1198,7 @@ function buildRoutes() {
     r.poly = line.map(p => [p[0], p[2]]); r.poly.push(tip);   // eje dibujado: lo usan la selección y los puntos de paso
     r.col = new T.Color(COL[Model.edgeTier(r.a, r.b, r.e)]); r.dim = r.col.clone().lerp(new T.Color(COL.bg), .78);
     r.mat = new T.ShaderMaterial({ uniforms: { color: { value: r.col.clone() }, amp: { value: 1 }, t: flowT }, vertexShader: FLOW_VS, fragmentShader: FLOW_FS, side: T.DoubleSide });
-    oldMats.push(r.mat);
+    F.mats.push(r.mat);
     const rm = quadsMesh(P, r.mat); rm.geometry.setAttribute('dist', new T.Float32BufferAttribute(Dd, 1));
     routeGroup.add(rm);
     if (C.length) routeGroup.add(quadsMesh(C, casingMat));
@@ -1086,11 +1206,11 @@ function buildRoutes() {
 }
 
 /* asas de edición: extremos (anillo = automático, disco = anclado) y puntos de paso */
-const handleGroup = new T.Group(); scene.add(handleGroup);
+const handleGroup = new T.Group();
 const hRing = new T.RingGeometry(.15, .26, 28), hDisk = new T.CircleGeometry(.26, 28), hBack = new T.CircleGeometry(.34, 28);
 const hMat = new T.MeshBasicMaterial({ color: 0xf2f2f2, depthTest: false }), hBackMat = new T.MeshBasicMaterial({ color: COL.bg, depthTest: false });
 function addHandle(x, z, geo, mat) {
-  for (const [g, m, o] of [[hBack, hBackMat, 20], [geo, mat, 21]]) { const h = new T.Mesh(g, m); h.rotation.x = -Math.PI / 2; h.position.set(x, .08, z); h.renderOrder = o; handleGroup.add(h); }
+  for (const [g, m, o] of [[hBack, hBackMat, 96], [geo, mat, 97]]) { const h = new T.Mesh(g, m); h.rotation.x = -Math.PI / 2; h.position.set(x, .08, z); h.renderOrder = o; handleGroup.add(h); }
 }
 /* asas de tamaño: un cuadrado en las tres esquinas visibles del nodo seleccionado. La cámara mira siempre desde +x+z,
    así que la esquina −x−z queda detrás del nodo y su asa taparía la cara superior (y robaría los clics al nodo). */
@@ -1098,25 +1218,26 @@ const SIZE_OUT = .35;                                        // separación entr
 const hSq = new T.PlaneGeometry(.36, .36), hSqBack = new T.PlaneGeometry(.52, .52);
 const sizeCorners = n => [[1, 1], [1, -1], [-1, 1]].map(([sx, sz]) => ({ sx, sz, x: n.x + sx * (n.vx + SIZE_OUT), z: n.z + sz * (n.vz + SIZE_OUT) }));
 function addSquare(x, z) {
-  for (const [g, m, o] of [[hSqBack, hBackMat, 20], [hSq, hMat, 21]]) { const h = new T.Mesh(g, m); h.rotation.x = -Math.PI / 2; h.position.set(x, .08, z); h.renderOrder = o; handleGroup.add(h); }
+  for (const [g, m, o] of [[hSqBack, hBackMat, 96], [hSq, hMat, 97]]) { const h = new T.Mesh(g, m); h.rotation.x = -Math.PI / 2; h.position.set(x, .08, z); h.renderOrder = o; handleGroup.add(h); }
 }
 /* margen de colisión: mientras se mueve o redimensiona un nodo se ve el área que reserva (su medio tamaño + MIN_GAP/2
    por lado), y la de los nodos cercanos. Dos nodos chocan justo cuando sus márgenes se solapan (Router.canPlace),
    así que los márgenes pueden tocarse pero no montarse. Los que bloquean el último intento se ven en rojo. */
-const marginGroup = new T.Group(); scene.add(marginGroup);
+const marginGroup = new T.Group();
 const M_HALF = Router.MIN_GAP / 2, M_NEAR = 6, M_BLOCK = 0xff6161;   // M_NEAR: holgura (celdas) hasta la que un vecino aún se muestra
 const marginBox = (n, x = n.x, z = n.z, hx = n.hx, hz = n.hz) => [x - hx - M_HALF, z - hz - M_HALF, x + hx + M_HALF, z + hz + M_HALF];
 // nodos con los que chocaría n en (x,z) con medio tamaño (hx,hz)
-const blockersAt = (n, x, z, hx = n.hx, hz = n.hz) => NODES.filter(m => m !== n && Math.abs(x - m.x) < hx + m.hx + Router.MIN_GAP && Math.abs(z - m.z) < hz + m.hz + Router.MIN_GAP);
+const blockersAt = (n, x, z, hx = n.hx, hz = n.hz) => onFloor(n.f).filter(m => m !== n && Math.abs(x - m.x) < hx + m.hx + Router.MIN_GAP && Math.abs(z - m.z) < hz + m.hz + Router.MIN_GAP);
 let marginMats = [], marginKey = '';
 // solid: contorno continuo (el nodo que se mueve), para no confundirlo con el discontinuo de las zonas
 function addMargin(box, color, k, solid) {
   const line = new T.MeshBasicMaterial({ color, transparent: true, opacity: .9 * k, depthWrite: false, side: T.DoubleSide });
   const fillM = new T.MeshBasicMaterial({ color, transparent: true, opacity: .1 * k, depthWrite: false });
   marginMats.push(line, fillM);
-  const P = []; if (solid) dashRect(P, box, .07, .016, 1e9, 0); else dashRect(P, box, .06, .016, .3, .22); marginGroup.add(quadsMesh(P, line));
+  // por encima del suelo y de las paredes de cualquier planta abierta (renderOrder de 04b-floors.js)
+  const P = []; if (solid) dashRect(P, box, .07, .016, 1e9, 0); else dashRect(P, box, .06, .016, .3, .22); const lm = quadsMesh(P, line); lm.renderOrder = 95; marginGroup.add(lm);
   const [x0, z0, x1, z1] = box, f = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), fillM);
-  f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, .009, (z0 + z1) / 2); marginGroup.add(f);
+  f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, .009, (z0 + z1) / 2); f.renderOrder = 95; marginGroup.add(f);
 }
 // n: nodo que se mueve (null quita los márgenes) · block: nodos que han impedido el último movimiento
 function showMargins(n, block = []) {
@@ -1126,7 +1247,7 @@ function showMargins(n, block = []) {
   if (!n) return;
   const bl = new Set(block);
   addMargin(marginBox(n), bl.size ? M_BLOCK : COL[n.tier], 1, true);
-  for (const m of NODES) {
+  for (const m of onFloor(n.f)) {
     if (m === n) continue;
     // holgura entre los dos márgenes (0 = se tocan): cuanto más cerca, más visible
     const gap = Math.max(Math.abs(n.x - m.x) - n.hx - m.hx - Router.MIN_GAP, Math.abs(n.z - m.z) - n.hz - m.hz - Router.MIN_GAP);
@@ -1162,22 +1283,44 @@ function mountLabel(n) {
 for (const n of NODES) mountLabel(n);
 let nb = {};
 
+/* posición y estado de cada etiqueta. Se ven las de las plantas abiertas cuando su cuadrícula ha terminado de subir. Las
+   de las plantas de abajo se apagan lo mismo que sus nodos bajo la cuadrícula (updLabels, en 08-loop.js). Un proceso con
+   nodos dentro lleva una marca. */
+function syncLabels() {
+  for (const L of labels) {
+    const n = byId[L.id], o = floorOrigin(n.f) || ZERO;
+    L.baseY = o.y; L.pos.set(o.x + n.x, o.y + n.ht + .35, o.z + n.z);
+    const ready = !n.f || (floorOf(n.f).t === 1 && floorShown(n.f));
+    L.el.classList.toggle('locked', n.lock);
+    L.el.classList.toggle('away', !ready);   // mientras sube o baja su planta, sin etiqueta
+    L.el.classList.toggle('nest', n.kind === 'process' && NODES.some(c => c.f === n.id));
+  }
+  dirty = true;
+}
+
 /* ---------- reconstrucción tras cualquier cambio ---------- */
 const statsEl = document.getElementById('stats');
 function rebuild() {
+  checkChain();   // un proceso abierto puede haber desaparecido (deshacer, cargar un diseño, borrar)
   // objetos añadidos o quitados desde el último dibujo (menú contextual, deshacer, cargar un diseño)
   for (const n of retired) unmountNode(n); retired = [];
   for (let i = labels.length - 1; i >= 0; i--) if (byId[labels[i].id] !== labels[i].n) { labels[i].el.remove(); labels.splice(i, 1); }
   for (const n of NODES) { if (!n.grp) mountNode(n); if (!labels.some(L => L.n === n)) mountLabel(n); }
   for (const L of labels) { const n = byId[L.id]; if (n.added && L.el.textContent !== n.label) L.el.textContent = n.label; }
   for (const n of NODES) { if (n.meshKey !== n.hx + ',' + n.hz) buildNodeMesh(n); n.grp.position.set(n.x, 0, n.z); }
-  for (const L of labels) { const n = byId[L.id]; L.pos.set(n.x, n.ht + .35, n.z); L.el.classList.toggle('locked', n.lock); }
-  buildZones(); routeAll(); buildRoutes();
+  buildZones(); routeAll();
+  // cada planta abierta en su sitio y la cuadrícula a su altura (04b-floors.js); las asas, los márgenes y la flecha nueva
+  // se dibujan en la planta activa
+  placeFloors();
+  for (const g of [handleGroup, marginGroup, linkGroup]) if (g.parent !== floorOf(activeFloor).grp) floorOf(activeFloor).grp.add(g);
+  syncLabels();
   nb = {}; for (const n of NODES) nb[n.id] = new Set([n.id]);
   for (const r of routes) { nb[r.a.id].add(r.b.id); nb[r.b.id].add(r.a.id); }
-  statsEl.textContent = routes.length + ' ' + TXT.routes + ' · ' + nBridges + ' ' + TXT.bridges + (nRelax ? ' · ' + nRelax + ' ' + TXT.relaxed : '') + (nUnrouted ? ' · ' + nUnrouted + ' ' + TXT.unrouted : '');
+  // el pie cuenta las rutas de la planta que se ve; data-* cuenta todas (lo comparan `finalize` y las pruebas)
+  const S = floorOf(activeFloor), nR = S.routes.length, st0 = S.stat;
+  statsEl.textContent = (activeFloor ? TXT.level + ' ' + openChain.length + ' · ' : '') + nR + ' ' + TXT.routes + ' · ' + st0.bridges + ' ' + TXT.bridges + (st0.relaxed ? ' · ' + st0.relaxed + ' ' + TXT.relaxed : '') + (st0.unrouted ? ' · ' + st0.unrouted + ' ' + TXT.unrouted : '');
   // estado legible por `isoflow shot` y por pruebas
-  Object.assign(document.body.dataset, { isoflow: 'ready', routes: routes.length, bridges: nBridges, relaxed: nRelax, tight: nTight, unrouted: nUnrouted });
+  Object.assign(document.body.dataset, { isoflow: 'ready', routes: routes.length, bridges: nBridges, relaxed: nRelax, tight: nTight, unrouted: nUnrouted, floor: activeFloor });
   focus();
   if (!infoEl.hidden) renderInfo();
 }
@@ -1192,31 +1335,53 @@ const st = { tx: 0, tz: 0, zoom: 1, ...VIEWS.iso };
 // ejes del suelo que se ven hacia la derecha y hacia arriba en pantalla con el rumbo az
 const camRight = az => new T.Vector3(Math.sin(az), 0, -Math.cos(az)), camUp = az => new T.Vector3(-Math.cos(az), 0, -Math.sin(az));
 let anim = null;
+// altura a la que mira la cámara: la de la cuadrícula (flood, en 04b-floors.js). Al subir una planta la cámara sube con
+// ella, así que la cuadrícula se queda en el mismo sitio de la pantalla y las plantas de abajo se hunden.
+let camY = 0, camGoal = 0;
+// la cámara no va pegada a la cuadrícula: la sigue con un poco de retraso (CAM_LAG ms), para que el movimiento sea más natural
+const CAM_LAG = 170;
+function stepCam(dt) {
+  const d = camGoal - camY; if (!d) return false;
+  camY = reduce || Math.abs(d) < .002 ? camGoal : camY + d * (1 - Math.exp(-dt / CAM_LAG));
+  return true;
+}
 const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function applyCam() {
   const c = Math.cos(st.el), s = Math.sin(st.el), D = 200;
-  cam.position.set(st.tx + D * c * Math.cos(st.az), D * s, st.tz + D * c * Math.sin(st.az));
-  cam.up.copy(camUp(st.az)); cam.lookAt(st.tx, 0, st.tz);
+  cam.position.set(st.tx + D * c * Math.cos(st.az), camY + D * s, st.tz + D * c * Math.sin(st.az));
+  cam.up.copy(camUp(st.az)); cam.lookAt(st.tx, camY, st.tz);
   // el texto de las fuentes gira con la cámara: inclinado en isométrica, horizontal en la vista superior
   const rot = (VIEWS.iso.az - st.az) * 2; for (const o of srcTops) o.tex.rotation = rot;
   cam.zoom = st.zoom; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 }
 const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0), ndc = new T.Vector2();
 function setNdc(cx, cy) { const b = renderer.domElement.getBoundingClientRect(); ndc.set((cx - b.left) / b.width * 2 - 1, -((cy - b.top) / b.height) * 2 + 1); }
-function groundAt(cx, cy) { applyCam(); setNdc(cx, cy); ray.setFromCamera(ndc, cam); const p = new T.Vector3(); ray.ray.intersectPlane(plane, p); return p; }
+// punto del suelo de la planta activa bajo el puntero, en sus coordenadas locales
+function groundAt(cx, cy) {
+  const o = floorOrigin(activeFloor) || ZERO; plane.constant = -o.y;
+  applyCam(); setNdc(cx, cy); ray.setFromCamera(ndc, cam); const p = new T.Vector3(); ray.ray.intersectPlane(plane, p); p.x -= o.x; p.z -= o.z; return p;
+}
 const ppu = () => renderer.domElement.clientHeight / ((cam.top - cam.bottom) / cam.zoom);
 const clampZ = z => Math.min(12, Math.max(.25, z));
 function zoomAt(cx, cy, f) { const g0 = groundAt(cx, cy); st.zoom = clampZ(st.zoom * f); const g1 = groundAt(cx, cy); st.tx += g0.x - g1.x; st.tz += g0.z - g1.z; dirty = true; }
-// encuadre que muestra todo el diagrama dejando sitio a la cabecera y al pie
+// encuadre que muestra el diagrama entero (la huella de los nodos y zonas de todas las plantas, a la altura de la
+// cuadrícula) dejando sitio a la cabecera y al pie. No depende de la planta abierta: la cámara sube y baja con la
+// cuadrícula (camY), así que el encuadre sigue valiendo.
 // want: vista de VIEWS (por defecto, la actual)
 function fit(want = VIEWS[view]) {
-  const { el, az } = want;
-  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-  for (const b of zoneBoxes) { x0 = Math.min(x0, b[0]); z0 = Math.min(z0, b[1]); x1 = Math.max(x1, b[2]); z1 = Math.max(z1, b[3]); }
-  for (const n of NODES) { x0 = Math.min(x0, n.x - 2); x1 = Math.max(x1, n.x + 2); z0 = Math.min(z0, n.z - 2); z1 = Math.max(z1, n.z + 2); }
+  const { el, az } = want, B = new Map();   // planta → [x0, z0, x1, z1, y] en el mundo
+  const grow = (f, a, b, c, d) => {
+    let q = B.get(f); if (q === undefined) { const o = floorOrigin(f); q = o ? [Infinity, Infinity, -Infinity, -Infinity, o] : null; B.set(f, q); }
+    if (q) { const o = q[4]; q[0] = Math.min(q[0], o.x + a); q[1] = Math.min(q[1], o.z + b); q[2] = Math.max(q[2], o.x + c); q[3] = Math.max(q[3], o.z + d); }
+  };
+  for (const zn of ZONES) if (zn.box) grow(zn.f, ...zn.box);
+  for (const n of NODES) grow(n.f, n.x - 2, n.z - 2, n.x + 2, n.z + 2);
+  const boxes = [...B.values()].filter(Boolean);
+  if (!boxes.length) boxes.push([-6, -6, 6, 6, ZERO]);   // diagrama vacío
+  const x0 = Math.min(...boxes.map(q => q[0])), z0 = Math.min(...boxes.map(q => q[1])), x1 = Math.max(...boxes.map(q => q[2])), z1 = Math.max(...boxes.map(q => q[3]));
   const keep = { ...st }; st.tx = (x0 + x1) / 2; st.tz = (z0 + z1) / 2; st.el = el; st.az = az; st.zoom = 1; applyCam();
   let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; const v = new T.Vector3();
-  for (const X of [x0 - 2, x1]) for (const Z of [z0 - 2, z1]) for (const Yy of [0, 2.8]) { v.set(X, Yy, Z).applyMatrix4(cam.matrixWorldInverse); a = Math.min(a, v.x); b = Math.max(b, v.x); c = Math.min(c, v.y); d = Math.max(d, v.y); }
+  for (const q of boxes) for (const X of [q[0] - 2, q[2]]) for (const Z of [q[1] - 2, q[3]]) for (const Yy of [camY, camY + 2.8]) { v.set(X, Yy, Z).applyMatrix4(cam.matrixWorldInverse); a = Math.min(a, v.x); b = Math.max(b, v.x); c = Math.min(c, v.y); d = Math.max(d, v.y); }
   const vw = cam.right - cam.left, vh = cam.top - cam.bottom, top = 86, bot = 40, hp = renderer.domElement.clientHeight || 1;
   const zoom = clampZ(Math.min(vw / (b - a), vh * (1 - (top + bot) / hp) / (d - c)) * .94);
   const mx = (a + b) / 2, my = (c + d) / 2;
@@ -1254,7 +1419,7 @@ document.getElementById('bReset').onclick = () => { view = 'iso'; bView.setAttri
 /* ---------- panel de detalles de un nodo (doble clic, botón «Detalles» o Intro) ---------- */
 const infoEl = document.getElementById('info'), infoName = document.getElementById('infoName'), infoSw = document.getElementById('infoSw'),
   infoKind = document.getElementById('infoKind'), infoDesc = document.getElementById('infoDesc'), infoDl = document.getElementById('infoDl'),
-  infoMsg = document.getElementById('infoMsg');
+  infoMsg = document.getElementById('infoMsg'), infoIO = document.getElementById('infoIO'), infoConnN = document.getElementById('infoConnN');
 let infoId = null;
 const hexOf = tier => '#' + new T.Color(COL[tier]).getHexString();
 function openInfo(id) {
@@ -1270,8 +1435,8 @@ function renderInfo() {
   infoName.textContent = nameOf(n);
   infoKind.textContent = (TXT['kind_' + n.kind] || n.kind) + (n.label && n.name && n.name !== n.label ? ' · ' + n.name : '');
   const desc = n.description || ''; infoDesc.textContent = desc || TXT.noDesc; infoDesc.classList.toggle('none', !desc);
-  infoDl.textContent = '';
-  const row = (k, v) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; if (typeof v === 'string') dd.textContent = v; else dd.append(v); infoDl.append(dt, dd); };
+  infoDl.textContent = ''; infoIO.textContent = '';
+  const row = (k, v, dl = infoDl) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; if (typeof v === 'string') dd.textContent = v; else dd.append(v); dl.append(dt, dd); };
   // enlaces a los nodos vecinos: seleccionan ese nodo y muestran sus detalles
   const links = ids => {
     const box = document.createElement('div'); box.className = 'links';
@@ -1286,11 +1451,8 @@ function renderInfo() {
   const uniq = a => [...new Set(a)];
   if (n.kind === 'source') row(TXT.icon, n.icon);
   row(TXT.tier, n.tier);
-  row(TXT.size, sizeStepper(n));
-  const zs = ZONES.filter(z => z.members.includes(n.id)).map(z => z.label).filter(Boolean);
+  const zs = ZONES.filter(z => z.live && z.live.includes(n.id)).map(z => z.label).filter(Boolean);
   if (zs.length) row(TXT.zone, zs.join(', '));
-  row(TXT.inputs, links(uniq(edges.filter(e => e.b === n.id).map(e => e.a))));
-  row(TXT.outputs, links(uniq(edges.filter(e => e.a === n.id).map(e => e.b))));
   // posición y candado: un nodo bloqueado no lo mueve «Ordenar» (a mano sí se puede)
   const pos = document.createElement('div'); pos.className = 'step';
   const xy = document.createElement('span'); xy.textContent = 'x ' + n.x + ' · z ' + n.z; xy.style.color = 'inherit';
@@ -1298,29 +1460,234 @@ function renderInfo() {
   lk.setAttribute('aria-pressed', String(n.lock)); lk.textContent = n.lock ? TXT.locked : TXT.lock; lk.title = TXT.lockHelp;
   lk.onclick = () => { const before = snap(); n.lock = !n.lock; commit(before); rebuild(); infoDl.querySelector('.lockb').focus(); };
   pos.append(xy, lk); row(TXT.position, pos);
+  // entradas y salidas: en una sección plegable (cerrada al principio; se queda como la deje quien la abre)
+  const ins = uniq(edges.filter(e => e.b === n.id).map(e => e.a)), outs = uniq(edges.filter(e => e.a === n.id).map(e => e.b));
+  infoConnN.textContent = TXT.inputs + ' ' + ins.length + ' · ' + TXT.outputs + ' ' + outs.length;
+  row(TXT.inputs, links(ins), infoIO); row(TXT.outputs, links(outs), infoIO);
+  // expandir (un proceso de la planta activa) o contraer (un proceso abierto)
+  const ob = document.getElementById('infoOpen'), isOpen = openChain.includes(n.id);
+  ob.hidden = n.kind !== 'process' || (!isOpen && n.f !== activeFloor);
+  ob.querySelector('span').textContent = isOpen ? TXT.collapse : TXT.expand;
+  ob.onclick = () => { if (isOpen) closeFloor(openChain.indexOf(n.id)); else openFloor(n.id); };
 }
-// botones − / + para el tamaño (también sirven con teclado y en pantallas táctiles)
-function sizeStepper(n) {
-  const box = document.createElement('div');
-  const axis = (label, get, set, less, more) => {
-    const w = document.createElement('div'); w.className = 'step';
-    const sp = document.createElement('span'); sp.textContent = label;
-    const o = document.createElement('output'); o.textContent = 2 * get() + 1;
-    const mk = (txt, aria, d) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-label', aria); b.disabled = get() + d < 1 || get() + d > Model.MAX_HALF; b.onclick = () => {
-      const ok = set(get() + d); renderInfo(); infoMsg.textContent = ok ? '' : TXT.noRoom;
-      // el panel se ha redibujado: devuelve el foco al mismo botón (o a su pareja si ya no se puede seguir)
-      const bs = [...infoDl.querySelectorAll('.step button')], k = bs.findIndex(x => x.getAttribute('aria-label') === aria);
-      const again = bs[k] && !bs[k].disabled ? bs[k] : bs[k + (d > 0 ? -1 : 1)]; if (again) again.focus();
-    }; return b; };
-    w.append(sp, mk('−', less, -1), o, mk('+', more, 1)); return w;
-  };
-  const step = (hx, hz) => { const before = snap(); const ok = resizeNode(n, hx, hz); if (ok) commit(before); return ok; };
-  if (n.kind === 'database') box.append(axis(TXT.diameter, () => n.hx, v => step(v, v), TXT.smaller, TXT.bigger));
-  else {
-    box.style.display = 'grid'; box.style.gap = '6px';
-    box.append(axis(TXT.width, () => n.hx, v => step(v, n.hz), TXT.narrower, TXT.wider), axis(TXT.depth, () => n.hz, v => step(n.hx, v), TXT.shallower, TXT.deeper));
+
+/* ===== runtime/04b-floors.js ===== */
+/* ---------- expandir un proceso: la cuadrícula sube una planta, como una marea ----------
+   Solo hay una cuadrícula. Al expandir un proceso no aparece otra ni cambia el zoom: la cámara sube con la cuadrícula
+   (camY, en 04-view.js), que se queda en el mismo sitio de la pantalla. La cuadrícula entera sube una
+   planta (FLOOR_H) y se vuelve una lámina oscura y translúcida, así que la planta de abajo se queda donde estaba y se ve
+   a través de ella, muy apagada. Los nodos de dentro del proceso no se mueven: están en su sitio, en la planta de
+   arriba, y los destapa una máscara invisible que viaja un poco por encima de la cuadrícula (MASK): solo se dibuja lo
+   que queda por debajo de la máscara, y un nodo cortado por ella lleva una tapa para no verse hueco.
+   Solo se edita la planta de arriba (activeFloor). Hay una sola cadena abierta (openChain): suelo › proceso › proceso…
+   Abrir y cerrar no cambia el diagrama: no es un paso de deshacer ni se guarda. */
+const MASK = 2.9;        // lo que va la máscara por encima de la cuadrícula: algo más que el nodo más alto y menos que FLOOR_H
+const OPEN_MS = 690;     // lo que tarda la cuadrícula en subir o bajar una planta
+const SHEET_A = .95;     // opacidad de la cuadrícula subida: deja pasar un 5 % de lo que tiene debajo
+const DEEP_A = .5;       // lo que apaga además cada planta que queda más abajo
+const SHEET_PAD = 4;
+const upFrom = {};       // planta → último proceso que se abrió desde ella (la tecla E vuelve a él)
+const easeIO = k => k < .5 ? 2 * k * k : 1 - ((-2 * k + 2) ** 2) / 2;
+const clamp01 = v => Math.min(1, Math.max(0, v));
+// altura a la que va ahora la cuadrícula de la planta f: la de la planta de abajo más lo que haya subido la suya
+const floorY = f => { const p = f && byId[f]; return p ? floorY(p.f) + FLOOR_H * easeIO(floorOf(f).t || 0) : 0; };
+let surfaceY = 0;        // altura de la cuadrícula ahora mismo
+
+/* la cuadrícula: líneas tenues y amplias para poder mover cosas lejos (GRID, fijado al arrancar). Subida, es una lámina:
+   el rectángulo que abarca los nodos de todas las plantas (sheetBox) se rellena de un tono casi igual al fondo, con
+   borde, un punto en cada esquina, el número de planta y un poste que baja de cada esquina al suelo, donde queda su
+   contorno. Las líneas de fuera de la lámina se apagan al subir. En cada planta que la cuadrícula ya ha dejado atrás
+   queda una capa lisa (sin líneas) que apaga un poco más lo que hay debajo.
+   renderOrder: lo transparente de la planta de nivel L va en 10·L; la lámina que está sobre el nivel L−1, justo antes. */
+const GRID = (() => {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const n of onFloor('')) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); z0 = Math.min(z0, n.z); z1 = Math.max(z1, n.z); }
+  if (x0 === Infinity) x0 = x1 = z0 = z1 = 0;
+  return [Math.floor((x0 - 45) / 3) * 3, Math.floor((z0 - 45) / 3) * 3, Math.ceil((x1 + 45) / 3) * 3, Math.ceil((z1 + 45) / 3) * 3];
+})();
+// rectángulo [x0,z0,x1,z1], en el mundo, de la lámina: los nodos, las zonas y los nombres de zona de todas las plantas
+function sheetBox() {
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  const at = new Map(), org = f => { if (!at.has(f)) at.set(f, floorOrigin(f)); return at.get(f); };
+  const grow = (o, a, b, c, d) => { x0 = Math.min(x0, o.x + a); z0 = Math.min(z0, o.z + b); x1 = Math.max(x1, o.x + c); z1 = Math.max(z1, o.z + d); };
+  for (const n of NODES) { const o = org(n.f); if (o) grow(o, n.x - n.vx, n.z - n.vz, n.x + n.vx, n.z + n.vz); }
+  for (const z of ZONES) { const o = z.box && org(z.f); if (!o) continue; grow(o, ...z.box); const lb = Model.zoneLabelBox(z, z.box); if (lb) grow(o, ...lb); }
+  if (x0 === Infinity) { x0 = z0 = -6; x1 = z1 = 6; }
+  return [Math.floor((x0 - SHEET_PAD) / MAJOR) * MAJOR, Math.floor((z0 - SHEET_PAD) / MAJOR) * MAJOR, Math.ceil((x1 + SHEET_PAD) / MAJOR) * MAJOR, Math.ceil((z1 + SHEET_PAD) / MAJOR) * MAJOR];
+}
+const SHEET_COL = new T.Color(COL.bg).lerp(new T.Color(0xffffff), .025), SHEET_HI = 0xd6d6dc;
+const flatMat = (color, opacity) => new T.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: T.DoubleSide });
+const gridMat = () => new T.LineBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
+const sheetMat = flatMat(SHEET_COL, 0), rimMat = flatMat(SHEET_HI, 0), shoreMat = flatMat(SHEET_HI, 0), postMat = gridMat(), tagMat = new T.MeshBasicMaterial({ color: SHEET_HI, transparent: true, opacity: 0, depthWrite: false });
+postMat.color.setHex(SHEET_HI);
+// líneas finas y marcadas (una de cada MAJOR), de dentro y de fuera de la lámina: [material, opacidad en el suelo, subida]
+const LINES = { minorIn: [gridMat(), .018, .06], majorIn: [gridMat(), .04, .13], minorOut: [gridMat(), .018, 0], majorOut: [gridMat(), .04, 0] };
+const unitPlane = new T.PlaneGeometry(1, 1), dotGeo = new T.CircleGeometry(.2, 20);
+const sheetGrp = new T.Group(), underGrp = new T.Group(), deepGrp = new T.Group(); scene.add(deepGrp, underGrp, sheetGrp);
+const fillMesh = new T.Mesh(unitPlane, sheetMat); fillMesh.rotation.x = -Math.PI / 2;
+const tagMesh = new T.Mesh(new T.PlaneGeometry(4.4, 2.2), tagMat); tagMesh.quaternion.setFromRotationMatrix(labelBasis);
+const postLines = new T.LineSegments(new T.BufferGeometry(), postMat);
+const sheetParts = new T.Group(), shoreParts = new T.Group();   // lo que se rehace cuando cambia el rectángulo
+sheetGrp.add(fillMesh, sheetParts, tagMesh); underGrp.add(postLines, shoreParts);
+let sheetKey = '', SHEET = [-6, -6, 6, 6];
+const tagTex = new Map();   // número de planta → textura («01», «02»…)
+function levelTex(L) {
+  let t = tagTex.get(L);
+  if (!t) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
+    g.font = '800 104px Nunito, system-ui, sans-serif'; g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(String(L).padStart(2, '0'), 6, 70);
+    t = new T.CanvasTexture(c); t.anisotropy = 8; tagTex.set(L, t);
   }
-  return box;
+  return t;
+}
+function buildSheet() {
+  const box = sheetBox(), key = box.join(); if (key === sheetKey) return;
+  sheetKey = key; SHEET = box;
+  const [x0, z0, x1, z1] = box, [gx0, gz0, gx1, gz1] = GRID, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  clearGroup(sheetParts); clearGroup(shoreParts); dirty = true;
+  fillMesh.scale.set(x1 - x0, z1 - z0, 1); fillMesh.position.set(cx, -.03, cz);
+  for (const m of deepGrp.children) { m.scale.set(x1 - x0, z1 - z0, 1); m.position.x = cx; m.position.z = cz; }
+  // cada línea de la cuadrícula se parte en el tramo de dentro de la lámina y los de fuera
+  const P = { minorIn: [], majorIn: [], minorOut: [], majorOut: [] };
+  const cut = (k, inside, lo, hi, a0, a1, seg) => {
+    const a = Math.max(lo, a0), b = Math.min(hi, a1);
+    if (!inside || a >= b) { seg(P[k + 'Out'], lo, hi); return; }
+    seg(P[k + 'In'], a, b); if (lo < a) seg(P[k + 'Out'], lo, a); if (b < hi) seg(P[k + 'Out'], b, hi);
+  };
+  for (let x = gx0; x <= gx1; x++) cut(x % MAJOR === 0 ? 'major' : 'minor', x >= x0 && x <= x1, gz0, gz1, z0, z1, (arr, a, b) => arr.push(x, 0, a, x, 0, b));
+  for (let z = gz0; z <= gz1; z++) cut(z % MAJOR === 0 ? 'major' : 'minor', z >= z0 && z <= z1, gx0, gx1, x0, x1, (arr, a, b) => arr.push(a, 0, z, b, 0, z));
+  for (const k in P) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P[k], 3)); const l = new T.LineSegments(g, LINES[k][0]); l.userData.order = -3; sheetParts.add(l); }
+  { const Q = []; dashRect(Q, box, .09, .01, 1e9, 0); const rim = quadsMesh(Q, rimMat); rim.userData.order = -2; sheetParts.add(rim); }
+  for (const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) { const d = new T.Mesh(dotGeo.clone(), rimMat); d.rotation.x = -Math.PI / 2; d.position.set(x, .02, z); d.userData.order = -1; sheetParts.add(d); }
+  tagMesh.position.set(x0 + .6 + 1.1, .02, z1 - 1 - 2.2);   // tumbado como los nombres de zona, junto a la esquina de la izquierda
+  postLines.geometry.dispose(); postLines.geometry = new T.BufferGeometry();
+  postLines.geometry.setAttribute('position', new T.Float32BufferAttribute([[x0, z0], [x1, z0], [x1, z1], [x0, z1]].flatMap(([x, z]) => [x, 0, z, x, 1, z]), 3));
+  { const Q = []; dashRect(Q, box, .06, .02, .5, .4); shoreParts.add(quadsMesh(Q, shoreMat)); }
+}
+// con la fuente cargada se repintan los números de planta (08-loop.js)
+function redrawSheet() { for (const t of tagTex.values()) t.dispose(); tagTex.clear(); tagMat.map = null; flood(); dirty = true; }
+
+/* coloca todo lo que depende de cuánto ha subido cada planta: la cuadrícula, las máscaras, las tapas y lo que se ve */
+function flood() {
+  surfaceY = 0;
+  const rest = new Map();   // planta → altura a la que están sus nodos (no cambia mientras sube)
+  for (const F of FLOORS.values()) {
+    if (!F.f) continue;
+    const o = floorOrigin(F.f); if (!o || !(F.t > 0)) { F.clip.constant = 1e9; continue; }
+    const y = floorY(F.f), mask = y + MASK, open = F.t >= 1; surfaceY = Math.max(surfaceY, y); rest.set(F.f, [o.y, open ? Infinity : mask]);
+    // lo plano (flechas, zonas y sus nombres) aparece de golpe cuando la máscara pasa de su altura
+    const flat = mask >= o.y + .05; F.clip.constant = open ? 1e9 : mask; F.zoneGrp.visible = F.routeGrp.visible = flat;
+    for (const z of ZONES) if (z.lab && z.f === F.f) z.lab.visible = !!z.box && flat;
+  }
+  // la tapa de un nodo va a la altura a la que lo corta la máscara de su planta, mientras lo corta
+  for (const n of NODES) { if (!n.lid) continue; const r = rest.get(n.f), cut = r ? r[1] - r[0] : Infinity; n.lid.visible = cut > 0 && cut < n.ht; n.lid.position.y = cut < n.ht ? cut : 0; }
+  const w = surfaceY / FLOOR_H, k = clamp01(w), L = Math.ceil(w - 1e-6), base = 10 * L;
+  camGoal = surfaceY; if (reduce) camY = camGoal; sheetGrp.position.y = surfaceY; fillMesh.renderOrder = base - 4; tagMesh.renderOrder = base - 1;
+  for (const o of sheetParts.children) o.renderOrder = base + o.userData.order;
+  sheetMat.opacity = SHEET_A * k; rimMat.opacity = .8 * k; postMat.opacity = .45 * k; shoreMat.opacity = .18 * k;
+  for (const id in LINES) { const [m, lo, hi] = LINES[id]; m.opacity = lo + (hi - lo) * k; }
+  underGrp.visible = surfaceY > .01; postLines.scale.y = Math.max(surfaceY, 1e-4);
+  const n = Math.max(1, Math.round(w)); if (tagMat.map !== levelTex(n)) { tagMat.map = levelTex(n); tagMat.needsUpdate = true; }
+  tagMat.opacity = .4 * clamp01((w - .5) * 2); tagMesh.visible = tagMat.opacity > 0;
+  // capas lisas en las plantas que la cuadrícula ya ha dejado atrás
+  const [x0, z0, x1, z1] = SHEET;
+  for (let i = deepGrp.children.length + 1; i < L; i++) {
+    const m = new T.Mesh(unitPlane, flatMat(SHEET_COL, 0)); m.rotation.x = -Math.PI / 2; m.scale.set(x1 - x0, z1 - z0, 1);
+    m.position.set((x0 + x1) / 2, i * FLOOR_H - .03, (z0 + z1) / 2); m.renderOrder = 10 * i - 4; deepGrp.add(m);
+  }
+  deepGrp.children.forEach((m, i) => { m.material.opacity = DEEP_A * clamp01(w - (i + 1)); m.visible = m.material.opacity > 0; });
+  dirty = true;
+}
+/* cuánto de un nodo que está a la altura y (y mide ht) llega a verse a través de las láminas que tiene encima (1 si no
+   tiene ninguna): su etiqueta se apaga lo mismo (08-loop.js). Una lámina cuenta poco a poco según pasa sobre el nodo. */
+function through(y, ht) {
+  const over = sy => clamp01((sy - y) / ht);
+  let tr = 1 - sheetMat.opacity * over(surfaceY);
+  for (const m of deepGrp.children) if (m.visible) tr *= 1 - m.material.opacity * over(m.position.y);
+  return tr;
+}
+
+// tras cualquier cambio (rebuild): cada planta abierta en su sitio (no se mueve al subir la cuadrícula) y la lámina al día
+function placeFloors() {
+  for (const F of FLOORS.values()) {
+    if (!F.f) continue;
+    const o = floorOrigin(F.f);
+    if (!o) { F.grp.visible = false; F.t = 0; F.dir = 0; continue; }
+    F.grp.visible = F.t > 0; F.grp.position.copy(o);
+  }
+  buildSheet(); flood(); renderCrumbs();
+}
+// avanza las animaciones de abrir y cerrar; devuelve si algo se ha movido
+function stepFloors(dt) {
+  let moved = false, ended = false;
+  for (const F of FLOORS.values()) {
+    if (!F.f || !F.dir) continue;
+    F.t = clamp01((F.t || 0) + F.dir * (reduce ? 1 : dt / OPEN_MS));
+    if (F.t === 0 || F.t === 1) { F.dir = 0; ended = true; }
+    F.grp.visible = F.t > 0; moved = true;
+  }
+  if (moved) flood();
+  if (ended) syncLabels();
+  return moved;
+}
+
+// la cadena abierta sigue siendo válida (deshacer, cargar un diseño o borrar pueden quitar un proceso abierto)
+function checkChain() {
+  let k = 0;
+  while (k < openChain.length) { const n = byId[openChain[k]]; if (!n || n.kind !== 'process' || n.f !== (k ? openChain[k - 1] : '')) break; k++; }
+  if (k === openChain.length) return;
+  for (const id of openChain.splice(k)) { const F = FLOORS.get(id); if (F) F.dir = byId[id] ? -1 : 0; }
+  activeFloor = openChain.length ? openChain[openChain.length - 1] : '';
+  sel = null; hov = null;
+}
+// abre el proceso id (de la planta activa): su planta pasa a ser la activa. La cámara sube con la cuadrícula.
+function openFloor(id) {
+  const n = byId[id]; if (!n || n.kind !== 'process' || n.f !== activeFloor || tidyRun) return;
+  if (tidyBefore) tidyApply();
+  flushKb(); if (link) endLink(); closeCtx(); showMargins(null);
+  upFrom[activeFloor] = id; openChain.push(id); activeFloor = id;
+  const F = floorOf(id); F.level = openChain.length; F.dir = 1; F.t = F.t || 0;
+  sel = null; hov = null; rebuild();
+  flash(TXT.inside.replace('{name}', nameOf(n)));
+}
+// cierra hasta dejar k plantas abiertas (por defecto, la de arriba); el proceso cerrado queda seleccionado
+function closeFloor(k = openChain.length - 1) {
+  if (k < 0 || k >= openChain.length || tidyRun) return;
+  if (tidyBefore) tidyApply();
+  flushKb(); if (link) endLink(); closeCtx(); showMargins(null);
+  const shut = openChain.splice(k);
+  for (const id of shut) floorOf(id).dir = -1;
+  activeFloor = openChain.length ? openChain[openChain.length - 1] : '';
+  note = ''; clearTimeout(noteTimer);   // el aviso «Dentro de…» ya no vale
+  sel = { t: 'node', id: shut[0] }; hov = null; rebuild();
+}
+// teclas E y Q, como en shapez 2: E sube a la planta de un proceso y Q baja una planta.
+// E elige el proceso seleccionado (o bajo el puntero); si no, el último que se abrió desde aquí; si no, el único con algo dentro
+function floorUp() {
+  const f = sel || hov, pick = f && f.t === 'node' ? byId[f.id] : null, here = n => n && n.kind === 'process' && n.f === activeFloor;
+  let n = here(pick) ? pick : here(byId[upFrom[activeFloor]]) ? byId[upFrom[activeFloor]] : null;
+  if (!n) { const full = onFloor().filter(p => p.kind === 'process' && NODES.some(c => c.f === p.id)); if (full.length === 1) n = full[0]; }
+  if (n) openFloor(n.id); else flash(TXT.pickUp);
+}
+function floorDown() { if (openChain.length) closeFloor(); else flash(TXT.atGround); }
+
+/* migas: «Suelo › ingest › …» bajo el título mientras hay algo abierto; cada una vuelve a esa planta */
+const crumbsEl = document.getElementById('crumbs');
+let crumbsKey = null;
+function renderCrumbs() {
+  const key = openChain.join('>') + '|' + openChain.map(id => nameOf(byId[id])).join('>');
+  if (key === crumbsKey) return; crumbsKey = key;
+  crumbsEl.textContent = ''; crumbsEl.hidden = !openChain.length;
+  const names = [TXT.ground, ...openChain.map(id => nameOf(byId[id]))];
+  names.forEach((name, k) => {
+    if (k) { const s = document.createElement('span'); s.className = 'sep'; s.setAttribute('aria-hidden', 'true'); s.textContent = '›'; crumbsEl.append(s); }
+    if (k === names.length - 1) { const c = document.createElement('span'); c.className = 'cur'; c.setAttribute('aria-current', 'location'); c.textContent = name; crumbsEl.append(c); return; }
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.title = TXT.backTo.replace('{name}', name);
+    b.onclick = () => { closeFloor(k); stage.focus(); };
+    crumbsEl.append(b);
+  });
+  // el panel de detalles empieza bajo la cabecera, que crece o encoge con las migas
+  if (!infoEl.hidden) infoEl.style.top = Math.round(document.querySelector('header').getBoundingClientRect().bottom + 10) + 'px';
 }
 
 /* ===== runtime/05-edit.js ===== */
@@ -1332,7 +1699,8 @@ let tidyBefore = null, tidyRun = null;
 let link = null, note = '', noteTimer = 0;
 const editEl = document.getElementById('edit'), editTxt = document.getElementById('editTxt'), bAutoEl = document.getElementById('bAuto'), bInfoEl = document.getElementById('bInfo');
 function focus() {
-  if (sel && sel.t === 'edge' && !edges.includes(sel.e)) sel = null;
+  if (sel && (sel.t === 'edge' ? !edges.includes(sel.e) : !byId[sel.id])) sel = null;
+  if (hov && (hov.t === 'edge' ? !edges.includes(hov.e) : !byId[hov.id])) hov = null;
   const f = sel || hov;
   for (const r of routes) {
     const on = !f || (f.t === 'node' ? (r.a.id === f.id || r.b.id === f.id) : r.e === f.e);
@@ -1349,7 +1717,11 @@ function focus() {
   dirty = true;
 }
 // las mallas recién movidas o creadas aún no tienen su matriz al día si no se ha dibujado un fotograma
-function pickNode(cx, cy) { applyCam(); scene.updateMatrixWorld(); setNdc(cx, cy); ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(pick, false)[0]; return h ? h.object.parent.userData.id : null; }
+// solo se eligen nodos de la planta activa
+function pickNode(cx, cy) {
+  applyCam(); scene.updateMatrixWorld(); setNdc(cx, cy); ray.setFromCamera(ndc, cam);
+  const h = ray.intersectObjects(onFloor().map(n => n.pickMesh).filter(Boolean), false)[0]; return h ? h.object.parent.userData.id : null;
+}
 function segDist(px, pz, a, b) { const vx = b[0] - a[0], vz = b[1] - a[1], L2 = vx * vx + vz * vz || 1; let t = ((px - a[0]) * vx + (pz - a[1]) * vz) / L2; t = Math.max(0, Math.min(1, t)); return [Math.hypot(px - a[0] - vx * t, pz - a[1] - vz * t), t]; }
 // qué hay bajo el puntero: asa de punto de paso, extremo de flecha, nodo, cuerpo de una ruta o nada
 function hitTest(cx, cy, touch) {
@@ -1360,7 +1732,8 @@ function hitTest(cx, cy, touch) {
     const d = Math.hypot(c.x - g.x, c.z - g.z); if (d < thrE && d < bd) { bd = d; best = { t: 'size', n: byId[sel.id], sx: c.sx, sz: c.sz }; }
   }
   if (best) return best;
-  for (const r of routes) {
+  const here = floorOf(activeFloor).routes;   // solo las flechas de la planta activa
+  for (const r of here) {
     const e = r.e;
     e.wps.forEach((w, j) => { const d = Math.hypot(w[0] - g.x, w[1] - g.z); if (d < thrE && d < bd) { bd = d; best = { t: 'wp', e, idx: j }; } });
     const a = r.pts[0], b = r.pts[r.pts.length - 1];
@@ -1370,13 +1743,13 @@ function hitTest(cx, cy, touch) {
   if (best) return best;
   const nid = pickNode(cx, cy); if (nid) return { t: 'node', id: nid };
   const thrR = 9 * k / u; bd = thrR;
-  for (const r of routes) for (let s = 0; s < r.poly.length - 1; s++) { const [d] = segDist(g.x, g.z, r.poly[s], r.poly[s + 1]); if (d < bd) { bd = d; best = { t: 'route', e: r.e, r }; } }
+  for (const r of here) for (let s = 0; s < r.poly.length - 1; s++) { const [d] = segDist(g.x, g.z, r.poly[s], r.poly[s + 1]); if (d < bd) { bd = d; best = { t: 'route', e: r.e, r }; } }
   return best || { t: 'none' };
 }
 
 /* ---------- edición ---------- */
-const insideNode = (x, z) => NODES.some(n => Math.abs(x - n.x) <= n.hx && Math.abs(z - n.z) <= n.hz);
-const canPlace = (n, x, z) => Router.canPlace(n, x, z, NODES);
+const insideNode = (x, z) => onFloor().some(n => Math.abs(x - n.x) <= n.hx && Math.abs(z - n.z) <= n.hz);
+const canPlace = (n, x, z) => Router.canPlace(n, x, z, onFloor(n.f));
 function along(poly, x, z) { // distancia sobre la ruta del punto más cercano
   let best = Infinity, acc = 0, res = 0;
   for (let s = 0; s < poly.length - 1; s++) { const a = poly[s], b = poly[s + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); const [d, t] = segDist(x, z, a, b); if (d < best) { best = d; res = acc + t * L; } acc += L; }
@@ -1393,7 +1766,7 @@ function resizeNode(n, hx, hz) {
     const p = e[key]; if (e[end] !== n.id || !p) continue;
     const lim = (p.s & 1) ? n.hx : n.hz; p.o = Math.max(-lim, Math.min(lim, p.o));
   }
-  for (const e of edges) e.wps = e.wps.filter(w => !(Math.abs(w[0] - n.x) <= n.hx && Math.abs(w[1] - n.z) <= n.hz));
+  for (const e of edgesOn(n.f)) e.wps = e.wps.filter(w => !(Math.abs(w[0] - n.x) <= n.hx && Math.abs(w[1] - n.z) <= n.hz));
   rebuild(); return true;
 }
 // medio tamaño cuyo borde visible queda más cerca de la distancia d al centro
@@ -1428,7 +1801,7 @@ function editMove(cx, cy) {
     if ((p[0] !== w[0] || p[1] !== w[1]) && !insideNode(p[0], p[1])) { drag.e.wps[drag.idx] = p; rebuild(); }
   } else if (drag.t === 'end') {           // arrastrar un extremo lo ancla en otro punto del borde, o en otro nodo
     const e = drag.e; let best = null, bd = 1.8;
-    for (const n of NODES) { const d = Math.hypot(Math.max(0, Math.abs(g.x - n.x) - n.vx), Math.max(0, Math.abs(g.z - n.z) - n.vz)); if (d < bd) { bd = d; best = n; } }
+    for (const n of onFloor()) { const d = Math.hypot(Math.max(0, Math.abs(g.x - n.x) - n.vx), Math.max(0, Math.abs(g.z - n.z) - n.vz)); if (d < bd) { bd = d; best = n; } }
     if (!best || best.id === (drag.which === 'a' ? e.b : e.a)) return;
     let bp = null, pd = Infinity;
     for (const p of Router.ports(best)) { const s = Router.stubEnd(best, p), d = Math.hypot(s[0] - g.x, s[1] - g.z); if (d < pd) { pd = d; bp = p; } }
@@ -1455,7 +1828,8 @@ function undo() {
 bUndo.onclick = undo;
 document.getElementById('bOrig').onclick = () => {
   const before = snap();
-  for (const n of NODES.filter(n => n.added)) dropAdded(n);   // el diseño original no tiene objetos añadidos
+  for (const n of NODES.filter(n => n.added)) removeNode(n);   // el diseño original no tiene objetos añadidos
+  for (const n of SPEC_NODES) restoreSpec(n);                    // y tiene todos los de la especificación
   for (const n of NODES) { n.x = n.x0; n.z = n.z0; n.lock = n.lock0; Model.sizeNode(n, n.hx0, n.hz0); }
   edges = Model.freshEdges(SPEC.edges);
   sel = null; hov = null; rebuild(); commit(before);
@@ -1465,6 +1839,21 @@ bAutoEl.onclick = () => {
   if (!sel || sel.t !== 'edge') return; const before = snap(), e = sel.e;
   e.sp = null; e.tp = null; e.wps = []; rebuild(); commit(before);
 };
+/* borrar: un nodo se lleva sus flechas. Es un paso de deshacer; los de la especificación se apuntan en el diseño (del). */
+function deleteNode(n) {
+  if (!n || byId[n.id] !== n) return;
+  const before = snap(); removeNode(n);
+  sel = null; hov = null; rebuild(); commit(before);   // rebuild cierra el panel de detalles si era de este nodo
+  flash(TXT.removed.replace('{name}', nameOf(n)));
+}
+function deleteEdge(e) {
+  if (!edges.includes(e)) return;
+  const before = snap(); edges = edges.filter(x => x !== e);
+  sel = null; hov = null; rebuild(); commit(before);
+  flash(TXT.removed.replace('{name}', nameOf(byId[e.a]) + ' → ' + nameOf(byId[e.b])));
+}
+function deleteSelected() { if (!sel) return; if (sel.t === 'node') deleteNode(byId[sel.id]); else deleteEdge(sel.e); }
+document.getElementById('infoDel').onclick = () => deleteNode(byId[infoId]);
 
 /* ---------- puntero: arrastrar, pellizcar, rueda ---------- */
 const ptrs = new Map(); let drag = null, pinch = null, moved = 0, downAt = null;
@@ -1574,7 +1963,11 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'Escape' && !layEl.hidden) closeLay();
   else if (e.key === 'Escape' && !infoEl.hidden) closeInfo();
   else if (e.key === 'Escape' && sel) { sel = null; focus(); }
+  else if (e.key === 'Escape' && openChain.length && !typing(e)) closeFloor();
   else if (e.key === 'Enter' && e.target === stage && sel && sel.t === 'node') { e.preventDefault(); openInfo(sel.id); }
+  // E sube a la planta de un proceso y Q baja una (04b-floors.js); con un menú o una flecha a medias, no
+  else if (!e.ctrlKey && !e.metaKey && !e.altKey && !link && ctxEl.hidden && /^[qe]$/i.test(e.key)) { e.preventDefault(); if (e.key.toLowerCase() === 'e') floorUp(); else floorDown(); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && sel && !link && (e.target === stage || e.target === document.body)) { e.preventDefault(); flushKb(); deleteSelected(); }
   else if (sel && sel.t === 'node' && e.key.startsWith('Arrow') && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault();
     const n = byId[sel.id], [dx, dz] = keyStep(e.key), k = e.shiftKey ? MAJOR : 1;
@@ -1597,7 +1990,10 @@ const ICONS = {
   source: '<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 10h8M8 14h5"/>',
   process: '<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>',
   database: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
-  link: '<circle cx="6" cy="12" r="2.5"/><path d="M8.5 12H19M15 8l4 4-4 4"/>'
+  link: '<circle cx="6" cy="12" r="2.5"/><path d="M8.5 12H19M15 8l4 4-4 4"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+  expand: '<path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/>',
+  down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'
 };
 function flash(t) { note = t; focus(); clearTimeout(noteTimer); noteTimer = setTimeout(() => { note = ''; focus(); }, 2600); }
 function closeCtx(refocus) { if (ctxEl.hidden) return; ctxEl.hidden = true; if (refocus) stage.focus(); }
@@ -1606,20 +2002,30 @@ function ctxItem(icon, text, act) {
   b.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[icon] + '</svg>';
   b.append(document.createTextNode(text)); act(b); ctxEl.append(b); return b;
 }
-// at: {node} o {g: punto del suelo} · cx, cy: dónde se abre, en pantalla
+// at: {node}, {edge} o {g: punto del suelo} · cx, cy: dónde se abre, en pantalla
 function openCtx(cx, cy, at) {
   closeMenu(); ctxEl.textContent = ''; ctxEl.setAttribute('aria-label', TXT.ctxLabel);
   const head = document.createElement('div'); head.className = 'ch'; ctxEl.append(head);
   if (at.node) {
     head.textContent = nameOf(at.node);
+    if (at.node.kind === 'process') ctxItem('expand', TXT.expand, b => { b.onclick = () => { closeCtx(); openFloor(at.node.id); stage.focus(); }; });
     // se empieza a tender al pulsar: así se puede arrastrar desde la opción hasta el destino sin soltar
     ctxItem('link', TXT.ctxLink, b => {
       b.addEventListener('pointerdown', e => { if (e.button) return; if (b.hasPointerCapture && b.hasPointerCapture(e.pointerId)) b.releasePointerCapture(e.pointerId); startLink(at.node, e); });
       b.addEventListener('click', e => { if (!link) startLink(at.node, null); closeCtx(); });
     });
+    ctxItem('trash', TXT.ctxDelete, b => { b.classList.add('danger'); b.onclick = () => { closeCtx(true); deleteNode(at.node); }; });
+  } else if (at.edge) {
+    head.textContent = nameOf(byId[at.edge.a]) + ' → ' + nameOf(byId[at.edge.b]);
+    ctxItem('trash', TXT.ctxDeleteEdge, b => { b.classList.add('danger'); b.onclick = () => { closeCtx(true); deleteEdge(at.edge); }; });
   } else {
     head.textContent = TXT.ctxAdd;
     for (const k of ADD_KINDS) ctxItem(k, TXT['kind_' + k], b => { b.onclick = () => { closeCtx(true); addObject(k, at.g); }; });
+    if (openChain.length) {   // dentro de un proceso: volver a la planta de abajo
+      const below = openChain.length > 1 ? nameOf(byId[openChain[openChain.length - 2]]) : TXT.ground;
+      const sep = document.createElement('div'); sep.className = 'ch'; sep.textContent = TXT.level + ' ' + openChain.length; ctxEl.append(sep);
+      ctxItem('down', TXT.backTo.replace('{name}', below), b => { b.onclick = () => { closeCtx(true); closeFloor(); }; });
+    }
   }
   ctxEl.hidden = false;
   const w = ctxEl.offsetWidth, h = ctxEl.offsetHeight;
@@ -1631,12 +2037,14 @@ stage.addEventListener('contextmenu', e => {
   if (link) { endLink(); return; }
   if (drag) { settle(); if (drag.before) commit(drag.before); drag = null; pinch = null; ptrs.clear(); }   // pulsación larga en pantallas táctiles
   showMargins(null);
-  const id = pickNode(e.clientX, e.clientY);
-  openCtx(e.clientX, e.clientY, id ? { node: byId[id] } : { g: groundAt(e.clientX, e.clientY) });
+  const id = pickNode(e.clientX, e.clientY), h = id ? null : hitTest(e.clientX, e.clientY, !!e.pointerType && e.pointerType !== 'mouse');
+  openCtx(e.clientX, e.clientY, id ? { node: byId[id] } : h.t === 'size' ? { node: h.n } : h.e ? { edge: h.e } : { g: groundAt(e.clientX, e.clientY) });
 });
 function ctxFromKeyboard() {
   const n = sel && sel.t === 'node' ? byId[sel.id] : null, b = renderer.domElement.getBoundingClientRect();
+  const r = sel && sel.t === 'edge' ? routes.find(r => r.e === sel.e) : null;
   if (n) { const p = window.isoflow.project(n.x, n.z, n.ht); openCtx(p.x, p.y, { node: n }); }
+  else if (r) { const m = r.pts[r.pts.length >> 1], p = window.isoflow.project(m[0], m[1]); openCtx(p.x, p.y, { edge: r.e }); }
   else { const cx = b.left + b.width / 2, cy = b.top + b.height / 2; openCtx(cx, cy, { g: groundAt(cx, cy) }); }
 }
 ctxEl.addEventListener('keydown', e => {
@@ -1656,19 +2064,19 @@ function addObject(kind, g) {
     for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
       if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
       const x = x0 + dx, z = z0 + dz, d = Math.hypot(dx, dz);
-      if (d < bd && Router.canPlace(probe, x, z, NODES)) { bd = d; spot = [x, z]; }
+      if (d < bd && Router.canPlace(probe, x, z, onFloor())) { bd = d; spot = [x, z]; }
     }
   }
   if (!spot) { flash(TXT.noSpace); return; }
   let k = 1; while (byId['obj' + k]) k++;
   const base = TXT['kind_' + kind]; let j = 1; while (NODES.some(n => n.label === base + ' ' + j)) j++;
   const before = snap();
-  const n = makeAdded({ id: 'obj' + k, kind, label: base + ' ' + j, tier: 'neutral', icon: kind === 'source' ? 'DATA' : undefined }, spot[0], spot[1]);
+  const n = makeAdded({ id: 'obj' + k, kind, label: base + ' ' + j, tier: 'neutral', icon: kind === 'source' ? 'DATA' : undefined, p: activeFloor || undefined }, spot[0], spot[1]);
   sel = { t: 'node', id: n.id }; hov = null; rebuild(); commit(before);
 }
 
 /* flecha nueva: un trazo discontinuo desde el borde del nodo hasta el puntero (o hasta el borde del destino) */
-const linkGroup = new T.Group(); scene.add(linkGroup);
+const linkGroup = new T.Group();   // va en la planta activa (rebuild)
 const linkMat = new T.MeshBasicMaterial({ color: 0xf2f2f2, transparent: true, opacity: .65, depthTest: false, side: T.DoubleSide });
 function edgeOf(n, ux, uz) {   // punto del borde visible de n en la dirección (ux, uz), un poco hacia fuera
   const t = n.kind === 'database' ? n.r : Math.min(ux ? n.vx / Math.abs(ux) : Infinity, uz ? n.vz / Math.abs(uz) : Infinity);
@@ -1685,7 +2093,7 @@ function drawLink() {
   dashLine(P, s[0], s[1], bx, bz, .14, Y, .5, .25);
   P.push(e[0], Y, e[1], bx - uz * AW, Y, bz + ux * AW, bx + uz * AW, Y, bz - ux * AW);   // punta de flecha
   linkMat.opacity = link.to ? 1 : .65;
-  const m = quadsMesh(P, linkMat); m.renderOrder = 19; linkGroup.add(m);
+  const m = quadsMesh(P, linkMat); m.renderOrder = 98; linkGroup.add(m);
 }
 function startLink(n, e) {
   closeMenu(); showMargins(null); link = { from: n, to: null, g: e ? groundAt(e.clientX, e.clientY) : null };
@@ -1929,9 +2337,10 @@ function tidyStart(scratch) {
   if (tidyRun) return;
   if (tidyBefore) tidyDiscard(true);          // «desde cero» parte de lo que había, no de la propuesta suave
   flushKb(); sel = null; hov = null; focus();
-  const nodes = NODES.map(n => Model.prepareNode({ id: n.id, kind: n.kind, hx: n.hx, hz: n.hz, x: n.x, z: n.z, lock: n.lock }));
-  const es = edges.map(e => ({ a: e.a, b: e.b, sp: e.sp, tp: e.tp, wps: e.wps.map(w => [w[0], w[1]]) }));
-  const zs = ZONES.map(z => ({ label: z.label, members: z.members, pad: z.pad }));
+  // ordena la planta activa: sus nodos, sus flechas y sus zonas
+  const nodes = onFloor().map(n => Model.prepareNode({ id: n.id, kind: n.kind, hx: n.hx, hz: n.hz, x: n.x, z: n.z, lock: n.lock }));
+  const es = edgesOn().map(e => ({ a: e.a, b: e.b, sp: e.sp, tp: e.tp, wps: e.wps.map(w => [w[0], w[1]]) }));
+  const zs = liveZones();
   const opts = {};
   if (scratch) {
     const pinned = new Set(nodes.filter(n => n.lock).map(n => n.id));
@@ -1953,10 +2362,10 @@ function tidyStart(scratch) {
   setTimeout(tick, 30);
 }
 function tidyDone(res, scratch) {
-  const moved = NODES.filter(n => { const p = res.positions[n.id]; return p[0] !== n.x || p[1] !== n.z; });
+  const moved = onFloor().filter(n => { const p = res.positions[n.id]; return p[0] !== n.x || p[1] !== n.z; });
   if (!moved.length || (!res.improved && !scratch)) { tidyShow(TXT.tidyNone, scratch ? ['close'] : ['scratch', 'close']); return; }
   tidyBefore = snap();
-  for (const n of NODES) { const p = res.positions[n.id]; n.x = p[0]; n.z = p[1]; }
+  for (const n of onFloor()) { const p = res.positions[n.id]; n.x = p[0]; n.z = p[1]; }
   rebuild(); tweenTo(fit(), 500);
   tidyShow(fill(TXT.tidyResult, { b0: res.before.bridges, b1: res.after.bridges, t0: res.before.bends, t1: res.after.bends, n: moved.length }),
     scratch ? ['apply', 'discard'] : ['apply', 'discard', 'scratch']);
@@ -1984,9 +2393,20 @@ function updLabels() {
   const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight, u = ppu();
   labelsEl.classList.toggle('tiny', u < 5);
   labelsEl.style.setProperty('--fs', Math.max(11, Math.min(17, u * .5)).toFixed(1) + 'px');
-  for (const L of labels) { v3.copy(L.pos).project(cam); L.el.style.transform = 'translate(' + ((v3.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v3.y) / 2 * h).toFixed(1) + 'px) translate(-50%,-100%)'; }
+  for (const L of labels) {
+    v3.copy(L.pos).project(cam); const sx = (v3.x + 1) / 2 * w, sy = (1 - v3.y) / 2 * h;
+    L.el.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px) translate(-50%,-100%)';
+    // bajo la cuadrícula, la etiqueta se apaga lo mismo que su nodo
+    const thr = through(L.baseY || 0, L.n.ht).toFixed(3); if (L.thr !== thr) { L.thr = thr; L.el.style.setProperty('--thr', thr); }
+  }
 }
+let lastNow = 0;
 function loop(now) {
+  // abrir y cerrar procesos (04b-floors.js); un fotograma lento no se salta la animación
+  const dt = lastNow ? Math.min(64, now - lastNow) : 16;
+  if (stepFloors(dt)) dirty = true;
+  if (stepCam(dt)) dirty = true;   // la cámara sigue a la cuadrícula con algo de retraso (04-view.js)
+  lastNow = now;
   if (anim) {
     const k = Math.min(1, (now - anim.t0) / anim.ms), e = k < .5 ? 2 * k * k : 1 - ((-2 * k + 2) ** 2) / 2;
     for (const key of ['tx', 'tz', 'zoom', 'el', 'az']) st[key] = anim.from[key] + (anim.to[key] - anim.from[key]) * e;
@@ -1999,15 +2419,18 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 
-/* con la fuente cargada se redibujan los textos pintados en lienzo (zonas e iconos de las fuentes) */
+/* con la fuente cargada se redibujan los textos pintados en lienzo (zonas, iconos de las fuentes y números de planta) */
 const fontsReady = document.fonts && document.fonts.load ? Promise.race([document.fonts.load('800 120px Nunito'), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
-fontsReady.catch(() => {}).then(() => { makeZoneLabels(); for (const o of srcTops) drawSrcTop(o); });
+fontsReady.catch(() => {}).then(() => { makeZoneLabels(); for (const o of srcTops) drawSrcTop(o); redrawSheet(); });
 
 // acceso para depurar desde la consola
 // project(x, z, y): punto de la cuadrícula → coordenadas de pantalla (para pruebas que simulan el puntero)
 window.isoflow = { spec: SPEC, layout,
-  project(x, z, y = 0) { applyCam(); const p = new T.Vector3(x, y, z).project(cam), b = renderer.domElement.getBoundingClientRect(); return { x: b.left + (p.x + 1) / 2 * b.width, y: b.top + (1 - p.y) / 2 * b.height }; },
-  get routes() { return routes.map(r => ({ from: r.a.id, to: r.b.id, pts: r.pts, bridges: r.bridges.length, bends: r.bends, tight: r.tight, relaxed: r.relaxed })); } };
+  // x, z en coordenadas de la planta activa
+  project(x, z, y = 0) { applyCam(); const o = floorOrigin(activeFloor) || ZERO, p = new T.Vector3(o.x + x, o.y + y, o.z + z).project(cam), b = renderer.domElement.getBoundingClientRect(); return { x: b.left + (p.x + 1) / 2 * b.width, y: b.top + (1 - p.y) / 2 * b.height }; },
+  // abrir y cerrar procesos desde pruebas: open(id) expande un proceso de la planta activa, close(k) deja k abiertos
+  open: id => openFloor(id), close: k => closeFloor(k), get floor() { return activeFloor; }, get chain() { return [...openChain]; },
+  get routes() { return routes.map(r => ({ floor: r.a.f, from: r.a.id, to: r.b.id, pts: r.pts, bridges: r.bridges.length, bends: r.bends, tight: r.tight, relaxed: r.relaxed })); } };
 
 })();
 </script>

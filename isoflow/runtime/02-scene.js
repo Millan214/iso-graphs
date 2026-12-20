@@ -3,6 +3,7 @@ const stage = document.getElementById('stage'), labelsEl = document.getElementBy
 let renderer;
 try { renderer = new T.WebGLRenderer({ antialias: true }); } catch (e) { fail(); return; }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.localClippingEnabled = true;   // la máscara que destapa los nodos de una planta mientras sube la cuadrícula (04b-floors.js)
 stage.appendChild(renderer.domElement);
 const scene = new T.Scene(); scene.background = new T.Color(COL.bg);
 const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000);
@@ -11,40 +12,29 @@ const sun = new T.DirectionalLight(0xffffff, .75); sun.position.set(.55, 1, .2);
 let dirty = true;
 
 /* plantas en la escena: cada una es un grupo con sus nodos, sus zonas y sus rutas, en coordenadas locales. El grupo del
-   suelo está en el origen; el de un proceso, encima de él (floorOrigin). Solo se ven el suelo y las plantas abiertas. */
-const FLOOR_H = 6, ZERO = new T.Vector3();
+   suelo está en el origen; el de un proceso, una planta (FLOOR_H) por encima de él (floorOrigin), y no se mueve de ahí.
+   Solo se ven el suelo y las plantas abiertas. La cuadrícula es una sola para todas y sube y baja (04b-floors.js).
+   F.clip es la máscara de la planta: de sus nodos solo se dibuja lo que queda por debajo. */
+const FLOOR_H = 4, ZERO = new T.Vector3();
 const FLOORS = new Map();
 function floorOf(f) {
   let F = FLOORS.get(f);
   if (!F) {
-    F = { f, grp: new T.Group(), zoneGrp: new T.Group(), routeGrp: new T.Group(), routes: [], key: '', mats: [], stat: { bridges: 0, relaxed: 0, tight: 0, unrouted: 0 } };
+    F = { f, grp: new T.Group(), zoneGrp: new T.Group(), routeGrp: new T.Group(), routes: [], key: '', mats: [], stat: { bridges: 0, relaxed: 0, tight: 0, unrouted: 0 },
+      clip: new T.Plane(new T.Vector3(0, -1, 0), 1e9) };
     F.grp.add(F.zoneGrp, F.routeGrp); scene.add(F.grp); FLOORS.set(f, F);
   }
   return F;
 }
 const floorShown = f => f === '' || openChain.includes(f);
-// nivel de una planta abierta (0 el suelo, 1 la del primer proceso abierto…); decide el orden de dibujo de lo transparente
-const levelOf = f => f === '' ? 0 : openChain.indexOf(f) + 1;
+// nivel de una planta abierta (0 el suelo, 1 la del primer proceso abierto…); decide el orden de dibujo de lo transparente.
+// Una planta que se está cerrando ya no está en openChain, pero conserva su nivel mientras se ve.
+const levelOf = f => { if (f === '') return 0; const k = openChain.indexOf(f), F = FLOORS.get(f); return k >= 0 ? k + 1 : F && F.t > 0 ? F.level || 0 : 0; };
 // origen en el mundo de la planta f (null si su proceso ya no existe)
 function floorOrigin(f) {
   if (f === '') return ZERO;
   const p = byId[f], o = p && floorOrigin(p.f);
   return o ? new T.Vector3(o.x + p.x, o.y + FLOOR_H, o.z + p.z) : null;
-}
-
-/* cuadrícula de fondo, tenue y amplia para poder mover cosas lejos */
-{
-  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-  for (const n of onFloor('')) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); z0 = Math.min(z0, n.z); z1 = Math.max(z1, n.z); }
-  x0 = Math.floor((x0 - 45) / 3) * 3; z0 = Math.floor((z0 - 45) / 3) * 3; x1 = Math.ceil((x1 + 45) / 3) * 3; z1 = Math.ceil((z1 + 45) / 3) * 3;
-  const a = [], b = [];
-  for (let x = x0; x <= x1; x++) (x % MAJOR === 0 ? b : a).push(x, 0, z0, x, 0, z1);
-  for (let z = z0; z <= z1; z++) (z % MAJOR === 0 ? b : a).push(x0, 0, z, x1, 0, z);
-  const bg = new T.Color(COL.bg);
-  for (const [arr, k] of [[a, .018], [b, .04]]) {
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(arr, 3));
-    floorOf('').grp.add(new T.LineSegments(g, new T.LineBasicMaterial({ color: bg.clone().lerp(new T.Color(0xffffff), k) })));
-  }
 }
 
 function quadsMesh(pos, mat) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); return new T.Mesh(g, mat); }
@@ -127,32 +117,36 @@ function drawSrcTop(o) {
   g.fillText(o.t, 128, 134); o.tex.needsUpdate = true; dirty = true;
 }
 const edgeLine = new T.LineBasicMaterial({ color: 0xe6e6e6 });
+// los materiales de un nodo de dentro de un proceso se cortan con la máscara de su planta
+const masked = (n, m) => { if (n.f) m.clippingPlanes = [floorOf(n.f).clip]; return m; };
+const edgeFor = n => { if (!n.f) return edgeLine; const F = floorOf(n.f); return F.edgeMat || (F.edgeMat = masked(n, new T.LineBasicMaterial({ color: 0xe6e6e6 }))); };
 // materiales de cada nodo: se crean una vez y se reutilizan al cambiar su tamaño
 function nodeMats(n) {
   if (n.mats) return n.mats;
-  if (n.kind === 'process') n.mats = { gray: new T.MeshLambertMaterial({ color: 0x8d929a }), top: null, topKey: '' };
+  if (n.kind === 'process') n.mats = { gray: masked(n, new T.MeshLambertMaterial({ color: 0x8d929a })), top: null, lid: null, topKey: '' };
   else if (n.kind === 'database') {
     const c = new T.Color(COL[n.tier]);
-    n.mats = { side: new T.MeshLambertMaterial({ color: c }), top: new T.MeshLambertMaterial({ color: c.clone().lerp(new T.Color(0xffffff), .35) }),
-      dark: new T.MeshBasicMaterial({ color: c.clone().multiplyScalar(.42) }), light: new T.MeshBasicMaterial({ color: c.clone().lerp(new T.Color(0xffffff), .6) }) };
+    const tc = c.clone().lerp(new T.Color(0xffffff), .35);
+    n.mats = { side: masked(n, new T.MeshLambertMaterial({ color: c })), top: masked(n, new T.MeshLambertMaterial({ color: tc })), lid: new T.MeshLambertMaterial({ color: tc }),
+      dark: masked(n, new T.MeshBasicMaterial({ color: c.clone().multiplyScalar(.42) })), light: masked(n, new T.MeshBasicMaterial({ color: c.clone().lerp(new T.Color(0xffffff), .6) })) };
   } else {
     const c = document.createElement('canvas'); c.width = c.height = 256; const tex = new T.CanvasTexture(c); tex.anisotropy = 8; tex.center.set(.5, .5);
     const o = { c, tex, t: n.icon }; srcTops.push(o); drawSrcTop(o);
-    n.mats = { side: new T.MeshLambertMaterial({ color: 0x2b2b31 }), top: new T.MeshBasicMaterial({ map: tex }) };
+    n.mats = { side: masked(n, new T.MeshLambertMaterial({ color: 0x2b2b31 })), top: masked(n, new T.MeshBasicMaterial({ map: tex })), lid: new T.MeshBasicMaterial({ map: tex }) };
   }
   return n.mats;
 }
 // (re)construye la malla de un nodo con su tamaño actual
 function buildNodeMesh(n) {
   const grp = n.grp, M = nodeMats(n);
-  for (const c of [...grp.children]) { grp.remove(c); if (c.geometry) c.geometry.dispose(); }
+  for (const c of [...grp.children]) { grp.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   let m;
   if (n.kind === 'process') {
     const tx = Math.max(1, Math.round(n.hx / n.hz)), tz = Math.max(1, Math.round(n.hz / n.hx)), key = tx + 'x' + tz;
-    if (M.topKey !== key) { if (M.top) { M.top.map.dispose(); M.top.dispose(); } M.top = new T.MeshLambertMaterial({ map: engineTex(tx, tz) }); M.topKey = key; }
+    if (M.topKey !== key) { if (M.top) { M.top.map.dispose(); M.top.dispose(); M.lid.dispose(); } const tex = engineTex(tx, tz); M.top = masked(n, new T.MeshLambertMaterial({ map: tex })); M.lid = new T.MeshLambertMaterial({ map: tex }); M.topKey = key; }
     const geo = new T.BoxGeometry(n.vx * 2, n.ht, n.vz * 2);
     m = new T.Mesh(geo, [M.gray, M.gray, M.top, M.gray, M.gray, M.gray]);
-    const e = new T.LineSegments(new T.EdgesGeometry(geo), edgeLine); e.position.y = n.ht / 2; grp.add(e);
+    const e = new T.LineSegments(new T.EdgesGeometry(geo), edgeFor(n)); e.position.y = n.ht / 2; grp.add(e);
   } else if (n.kind === 'database') {
     m = new T.Mesh(new T.CylinderGeometry(n.r, n.r, n.ht, 56, 1), [M.side, M.top, M.side]);
     for (const [f, mat] of [[1 / 3, M.dark], [2 / 3, M.dark], [1, M.light], [0, M.dark]]) {
@@ -161,9 +155,19 @@ function buildNodeMesh(n) {
   } else {
     const geo = new T.BoxGeometry(n.vx * 2, n.ht, n.vz * 2);
     m = new T.Mesh(geo, [M.side, M.side, M.top, M.side, M.side, M.side]);
-    const e = new T.LineSegments(new T.EdgesGeometry(geo), edgeLine); e.position.y = n.ht / 2; grp.add(e);
+    const e = new T.LineSegments(new T.EdgesGeometry(geo), edgeFor(n)); e.position.y = n.ht / 2; grp.add(e);
   }
   m.position.y = n.ht / 2; grp.add(m); n.pickMesh = m;   // la malla que se elige con el puntero (pickNode)
+  /* la tapa: un nodo de dentro de un proceso cortado por la máscara de su planta se vería hueco, así que una pieza plana
+     con la forma y el aspecto de su cara de arriba lo cierra a la altura del corte (flood, en 04b-floors.js). Todos los
+     nodos son cajas o cilindros, así que el corte siempre tiene la forma de la cara de arriba. La máscara no la corta. */
+  n.lid = null;
+  if (n.f) {
+    const lid = new T.Group(), face = new T.Mesh(n.kind === 'database' ? new T.CircleGeometry(n.r, 56) : new T.PlaneGeometry(n.vx * 2, n.vz * 2), M.lid);
+    face.rotation.x = -Math.PI / 2; lid.add(face);
+    if (n.kind !== 'database') lid.add(new T.LineLoop(new T.BufferGeometry().setFromPoints([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => new T.Vector3(x * n.vx, 0, z * n.vz))), edgeLine));
+    lid.visible = false; grp.add(lid); n.lid = lid;
+  }
   n.meshKey = n.hx + ',' + n.hz; dirty = true;
 }
 function mountNode(n) {
@@ -173,7 +177,7 @@ function mountNode(n) {
 // retira de la escena un nodo quitado (objetos añadidos en el visor)
 function unmountNode(n) {
   if (!n.grp) return;
-  n.pickMesh = null; clearGroup(n.grp); n.grp.parent.remove(n.grp); n.grp = null; n.meshKey = '';
+  n.pickMesh = null; n.lid = null; n.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); }); n.grp.parent.remove(n.grp); n.grp = null; n.meshKey = '';
   if (n.mats) {
     const k = srcTops.findIndex(o => o.tex === (n.mats.top && n.mats.top.map)); if (k >= 0) srcTops.splice(k, 1);
     for (const m of Object.values(n.mats)) if (m && m.dispose) { if (m.map) m.map.dispose(); m.dispose(); }

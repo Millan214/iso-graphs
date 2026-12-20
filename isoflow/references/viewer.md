@@ -41,22 +41,26 @@
 
 Un proceso puede tener nodos dentro (`parent` en la especificación) o recibirlos en el visor. Las etiquetas de los procesos que ya tienen algo dentro llevan una marca de capas.
 
-- **Expandir**: clic derecho sobre el proceso → **Expandir** (es la primera opción), o el botón **Expandir** del panel de detalles.
-  - El proceso sube a una planta superior y crece hasta abarcar lo que tiene dentro (más un margen; vacío, 12×12 celdas). Pierde la tapa y sus paredes se desvanecen hacia arriba, como una valla. Unas líneas finas unen su sitio en la planta de abajo con las esquinas de la valla.
-  - Su nombre pasa a la esquina de atrás de la valla.
-  - La cámara encuadra la planta nueva.
+- **Expandir**: clic derecho sobre el proceso → **Expandir** (es la primera opción), el botón **Expandir** del panel de detalles, o la tecla **E**.
+  - Solo hay una cuadrícula, la de todo el diagrama. Al expandir un proceso la cuadrícula entera sube una planta, como una marea, y la cámara sube tras ella con un poco de retraso: la cuadrícula acaba en el mismo sitio de la pantalla y las plantas de abajo se hunden. No aparece otra cuadrícula ni cambia el zoom.
+  - Subida, la cuadrícula es una lámina oscura, del tono del fondo, opaca al 95 %. Abarca los nodos de todas las plantas, con borde, un poste fino que baja de cada esquina al suelo (donde queda su contorno) y el número de planta (01, 02…) junto a la esquina izquierda.
+  - Los nodos de dentro del proceso están quietos en su planta, centrados sobre él. Los destapa de abajo arriba una máscara que viaja un poco por encima de la cuadrícula; las flechas y las zonas aparecen cuando la máscara pasa por su altura.
+  - Sube o baja una planta en unos 0,7 s. Con «reducir movimiento» activado en el sistema, cambia de golpe.
 - **Plantas de abajo**: no se mueven ni se vuelven a enrutar.
-  - Se oscurecen (un velo por planta abierta, así que el suelo queda más oscuro cuanto más arriba se está) y no se pueden editar.
-  - Sus etiquetas se atenúan, y las que quedan detrás de la valla se esconden.
+  - Se ven a través de la cuadrícula, muy apagadas (pasa un 5 %), y no se pueden editar. Cada planta más que queda debajo se ve la mitad que la de encima.
+  - Sus etiquetas se apagan lo mismo que sus nodos.
   - Las flechas de fuera siguen llegando al sitio del proceso en el suelo.
-- **Dentro de la planta** se edita como en el suelo: mover, cambiar de tamaño, conectar, borrar, **Ordenar** y **Añadir objeto** (lo añadido queda dentro de ese proceso). Un proceso de dentro también se expande. La valla crece si un nodo se acerca a su borde.
+- **Dentro de la planta** se edita como en el suelo: mover, cambiar de tamaño, conectar, borrar, **Ordenar** y **Añadir objeto** (lo añadido queda dentro de ese proceso). Un proceso de dentro también se expande. La lámina crece si un nodo se acerca a su borde.
 - **Una sola cadena abierta**: suelo › proceso › proceso… Para abrir otro proceso del suelo hay que volver antes al suelo.
+- **Teclas E y Q** (como en shapez 2): **E** sube y **Q** baja una planta.
+  - **E** entra en el proceso seleccionado o bajo el puntero. Sin ninguno, vuelve al último proceso que se abrió desde esa planta; si no lo hay y solo un proceso tiene algo dentro, entra en ese.
+  - No hacen nada mientras se escribe en un campo de texto.
 - **Volver abajo**:
-  - Escape (si no hay nada seleccionado ni ningún panel abierto) cierra la planta de arriba.
+  - La tecla **Q**, o Escape (si no hay nada seleccionado ni ningún panel abierto), cierra la planta de arriba.
   - El menú contextual sobre el fondo tiene **Volver a «…»**.
   - El botón **Contraer** del panel de detalles del proceso abierto.
   - Las migas bajo el título (**Suelo › ingest › …**) cierran hasta esa planta.
-  - Al cerrar, el proceso queda seleccionado y la cámara vuelve al encuadre de antes de abrirlo.
+  - Al cerrar, la cuadrícula baja una planta y el proceso queda seleccionado.
 - **Lo que no cambia el diagrama**: abrir y cerrar no es un paso de deshacer ni se guarda. Si se deshace o se carga un diseño en el que ya no está un proceso abierto, su planta se cierra.
 - **Pie**: dentro de un proceso, cuenta las rutas de esa planta («Nivel 1 · 3 rutas · 0 puentes»); en el suelo, las del suelo.
 

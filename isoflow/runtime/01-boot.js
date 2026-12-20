@@ -101,6 +101,10 @@ function applyLayout(L) {
       const orig = SPEC.edges.find(s => s.a === e.a && s.b === e.b);
       out.push({ a: e.a, b: e.b, tier: orig ? orig.tier : null, sp: sp && { s: sp.s, o: sp.o }, tp: tp && { s: tp.s, o: tp.o }, wps: w });
     }
+    // flechas de la especificación que el diseño no pudo conocer (une nodos que no existían cuando se guardó, p. ej. los
+    // de dentro de un proceso añadidos después): se conservan; las borradas a mano unen nodos que el diseño sí conoce
+    const known = L.n && typeof L.n === 'object' ? L.n : {};
+    for (const s of Model.freshEdges(SPEC.edges)) if (byId[s.a] && byId[s.b] && !(s.a in known && s.b in known) && !out.some(e => e.a === s.a && e.b === s.b)) out.push(s);
     // un diseño sin flechas es válido (se borraron todas); si traía flechas y no sirve ninguna, se quedan las que había
     if (out.length || !L.e.length) edges = out;
   }
